@@ -65,6 +65,7 @@ import { api } from "../services/api";
 import { theme } from "../theme";
 import ListedByHostSection from "../components/ListedByHostSection";
 import LandmarkPlotMapSection from "../components/LandmarkPlotMapSection";
+import { shareListing } from "../utils/listingShare";
 import { habitatApi } from "../services/habitatApi";
 import { resolveLandmarkMapGeometry } from "../utils/landmarkMapGeometry";
 import { displayPlotNumber } from "../components/habitat/cadastreFilterUtils";
@@ -699,19 +700,23 @@ const LandmarkDetailsContent = ({
   }, [routeDistanceM, routeDurationS]);
 
   const handleShare = useCallback(async () => {
-    try {
-      const msg = [
-        landmark.title,
-        locationLine,
-        formatPrice(landmark.price, landmark.currency),
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      await Share.share({ message: msg || landmark.title });
-    } catch {
-      /* cancelled */
-    }
-  }, [landmark, locationLine]);
+    const id = Number(landmark.id ?? landmark.ID ?? 0) || 0;
+    if (!id) return;
+    // Plain share: meskeny.com land link + the listing's first photo.
+    const title = [
+      landmark.title,
+      locationLine,
+      formatPrice(landmark.price, landmark.currency),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    await shareListing({
+      kind: "land",
+      id,
+      title: title || landmark.title,
+      imageUrl: images[0],
+    });
+  }, [landmark, locationLine, images]);
 
   const contactHost = useCallback(() => {
     if (orgPhone) Linking.openURL(`tel:${orgPhone}`).catch(() => {});

@@ -25,6 +25,7 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import MapView, { Marker } from "react-native-maps";
 import { getMapProvider } from "../utils/mapProvider";
 import { getPlatformMapViewConfig } from "../utils/mapTilerAndroid";
+import { shareListing } from "../utils/listingShare";
 import { PlatformMapTileLayer } from "../components/map/PlatformMapTileLayer";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -512,14 +513,15 @@ export const PropertyDetailsScreen = ({
 
   const handleShare = async () => {
     if (!item) return;
-
-    try {
-      await Share.share({
-        message: `${item.title} - ${item.city}`,
-      });
-    } catch (error) {
-      Alert.alert("Error", "Unable to share property");
-    }
+    const id = Number((item as any).ID ?? (item as any).id ?? 0) || 0;
+    if (!id) return;
+    // Plain share: meskeny.com property (rent) link + first photo.
+    await shareListing({
+      kind: "rent",
+      id,
+      title: [item.title, item.city].filter(Boolean).join(" - "),
+      imageUrl: getImages()[0],
+    });
   };
 
   const handleAddToGroupWishlist = async (groupId: number) => {
@@ -2811,12 +2813,13 @@ const styles = StyleSheet.create({
     fontFamily: "CircularStd-Book",
   },
   sectionTitle: {
-    fontSize: 22,
-    marginTop: 24,
-    fontWeight: "600",
+    fontSize: 17,
+    marginTop: 14,
+    fontWeight: "700",
     color: "#222222",
+    letterSpacing: -0.3,
     fontFamily: "CircularStd-Bold",
-    marginBottom: 16,
+    marginBottom: 10,
   },
   hostCard: {
     borderRadius: 12,
@@ -2942,27 +2945,28 @@ const styles = StyleSheet.create({
     fontFamily: "CircularStd-Medium",
   },
   section: {
-    marginBottom: 24,
+    marginBottom: 14,
   },
   description: {
-    fontSize: 16,
+    fontSize: 15,
     color: "#222222",
     fontFamily: "CircularStd-Book",
-    lineHeight: 24,
+    lineHeight: 22,
   },
   amenitiesGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 16,
+    rowGap: 12,
+    columnGap: 12,
   },
   amenityItem: {
     flexDirection: "row",
     alignItems: "center",
     width: "48%",
-    gap: 12,
+    gap: 10,
   },
   amenityText: {
-    fontSize: 16,
+    fontSize: 14.5,
     color: "#222222",
     fontFamily: "CircularStd-Book",
     flex: 1,

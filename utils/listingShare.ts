@@ -1,4 +1,5 @@
-import { Linking } from "react-native";
+import { Linking, Share } from "react-native";
+import * as FileSystem from "expo-file-system/legacy";
 import {
   MESKENY_WEB_ORIGIN,
   buildPropertySaleDeepLink,
@@ -83,5 +84,46 @@ export async function openListingWhatsApp(args: {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * The generic "Share" action (system share sheet) for any listing. ALWAYS
+ * carries the meskeny.com deep link in the caption, and attaches the listing's
+ * first image when one is available (downloaded to a local file so the picture
+ * itself is shared, not just its URL). Use this for the plain share button —
+ * the branded "share card" is a separate flow that renders its own image.
+ */
+export async function shareListing(args: {
+  kind: ListingKind;
+  id: number;
+  title?: string | null;
+  imageUrl?: string | null;
+}): Promise<void> {
+  const message = buildListingShareCaption({
+    kind: args.kind,
+    id: args.id,
+    title: args.title,
+  });
+
+  let localUri: string | undefined;
+  const img = args.imageUrl?.trim();
+  if (img && /^https?:\/\//i.test(img)) {
+    try {
+      const clean = img.split("?")[0];
+      const ext = clean.split(".").pop()?.toLowerCase();
+      const safeExt = ext && ext.length <= 4 ? ext : "jpg";
+      const target = `${FileSystem.cacheDirectory}share-${args.kind}-${args.id}.${safeExt}`;
+      const res = await FileSystem.downloadAsync(img, target);
+      if (res?.uri) localUri = res.uri;
+    } catch {
+      // fall back to a text-only share (still has the link)
+    }
+  }
+
+  try {
+    await Share.share(localUri ? { url: localUri, message } : { message });
+  } catch {
+    // user cancelled
   }
 }
