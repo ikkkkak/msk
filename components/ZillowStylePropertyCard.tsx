@@ -30,6 +30,7 @@ import {
   prefetchCarouselNeighbors,
 } from "../services/imagePrefetch";
 import { flattenPropertySaleGalleryImages } from "../utils/propertySaleGallery";
+import { openListingWhatsApp } from "../utils/listingShare";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -1175,8 +1176,20 @@ export const ZillowStylePropertyCard: React.FC<PropertyCardProps> = ({
   const handleWa = useCallback(() => {
     const num = property.organization?.whatsapp ?? property.organization?.phone;
     if (onWhatsApp) return onWhatsApp(num);
-    if (num) Linking.openURL(`https://wa.me/${num.replace(/\D/g, "")}`);
-  }, [onWhatsApp, property]);
+    const id = Number(property.id) || 0;
+    if (!id) {
+      if (num) Linking.openURL(`https://wa.me/${num.replace(/\D/g, "")}`);
+      return;
+    }
+    // Redirect to the contact's WhatsApp pre-filled with the listing's
+    // meskeny.com link (photo shows via the link's OG preview once hosted).
+    void openListingWhatsApp({
+      phone: num,
+      kind: listingKind === "sale" ? "sale" : "rent",
+      id,
+      title: property.title,
+    });
+  }, [onWhatsApp, property, listingKind]);
   const openModal = useCallback(() => setModalVisible(true), []);
   const closeModal = useCallback(() => setModalVisible(false), []);
 

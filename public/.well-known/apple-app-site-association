@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.jeremypersing.apartmentsclone"],
+        "components": [
+          { "/": "/property-sale/*", "comment": "Property for sale" },
+          { "/": "/property/*", "comment": "Property for rent" },
+          { "/": "/land/*", "comment": "Land / landmark" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["TEAMID.com.jeremypersing.apartmentsclone"]
+  }
+}

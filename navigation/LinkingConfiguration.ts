@@ -32,10 +32,17 @@ const linking: LinkingOptions<RootStackParamList> = {
       FindLocations: "findlocations",
       ForgotPassword: "forgotpassword",
       MessageProperty: { path: "messageproperty/:propertyID" },
-      PropertyDetails: "propertydetails",
+      PropertyDetails: {
+        path: "property/:propertyID",
+        parse: { propertyID: Number },
+      },
       PropertySaleDetails: {
         path: "property-sale/:propertyId",
         parse: { propertyId: Number },
+      },
+      LandmarkDetails: {
+        path: "land/:landmarkId",
+        parse: { landmarkId: Number },
       },
       ListingGuide: {
         path: "listing/:propertySaleId/guide/:commentId",

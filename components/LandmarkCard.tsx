@@ -32,6 +32,7 @@ import {
 import {
   getLandmarkHostContact,
 } from "../utils/landmarkHostContact";
+import { openListingWhatsApp } from "../utils/listingShare";
 import {
   localizeLandType,
   localizeListingStatus,
@@ -297,8 +298,20 @@ export const LandmarkCard: React.FC<LandmarkCardProps> = ({
 
   const handleWhatsApp = () => {
     const contact = getLandmarkHostContact(landmark);
-    const num = contact.phone;
-    if (num) Linking.openURL(`https://wa.me/${num.replace(/\D/g, "")}`);
+    const id = Number(landmark.id ?? landmark.ID ?? 0) || 0;
+    if (!id) {
+      if (contact.phone)
+        Linking.openURL(`https://wa.me/${contact.phone.replace(/\D/g, "")}`);
+      return;
+    }
+    // Redirect to the host's WhatsApp with the listing's meskeny.com link
+    // (title + link). The listing photo shows via the link's OG preview.
+    void openListingWhatsApp({
+      phone: contact.phone,
+      kind: "land",
+      id,
+      title: landmark.title || landmark.name,
+    });
   };
 
   const handleEmail = () => {
