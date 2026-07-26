@@ -2116,7 +2116,14 @@
     "rateLimitErrorFallback": "Navigation service busy. Showing straight-line path instead.",
     "noRouteFound": "No Route Available",
     "noRouteFoundFallback": "No accessible route found. Using approximate path with waypoints.",
-    "directPathWarning": "Straight Path - Does Not Follow Roads"
+    "directPathWarning": "Straight Path - Does Not Follow Roads",
+    "roadEnds": "Road ends here",
+    "onRoad": "On road",
+    "sand": "Off-road",
+    "overview": "Overview",
+    "reachesPlot": "The road reaches the plot.",
+    "roadEndsHint": "The road ends {{m}} before the plot — cross the off-road stretch on foot.",
+    "noRoadRouteHint": "No road reaches this plot. Straight-line distance shown."
   },
   "landmarkDetails": {
     "propertyDetails": "Property Details",

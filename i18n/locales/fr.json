@@ -2117,7 +2117,14 @@
     "rateLimitErrorFallback": "Service de navigation occupé. Affichage d'un itinéraire direct à la place.",
     "noRouteFound": "Aucun itinéraire disponible",
     "noRouteFoundFallback": "Aucun itinéraire accessible trouvé. Utilisation d'un itinéraire approximatif avec points de chemin.",
-    "directPathWarning": "Itinéraire direct - ne suit pas les routes"
+    "directPathWarning": "Itinéraire direct - ne suit pas les routes",
+    "roadEnds": "La route s'arrête ici",
+    "onRoad": "Sur route",
+    "sand": "Hors route",
+    "overview": "Vue d'ensemble",
+    "reachesPlot": "La route atteint la parcelle.",
+    "roadEndsHint": "La route s'arrête à {{m}} de la parcelle — franchissez le reste à pied.",
+    "noRoadRouteHint": "Aucune route n'atteint cette parcelle. Distance à vol d'oiseau affichée."
   },
   "landmarkDetails": {
     "propertyDetails": "Détails de la propriété",
