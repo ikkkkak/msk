@@ -160,7 +160,7 @@ const SectionTitle = ({
   title: string;
   subtitle?: string;
 }) => (
-  <View style={{ marginBottom: 16, marginTop: 8 }}>
+  <View style={{ marginBottom: 10, marginTop: 4 }}>
     <View
       style={{
         flexDirection: "row",
@@ -170,7 +170,7 @@ const SectionTitle = ({
     >
       <Text
         style={{
-          fontSize: 20,
+          fontSize: 17,
           fontWeight: "700",
           color: BLACK,
           letterSpacing: -0.3,
@@ -1151,7 +1151,12 @@ const LandmarkDetailsContent = ({
             icon={<NavigationArrow size={16} color="#FFF" weight="fill" />}
             label={t("guidance.start", "Navigate")}
             onPress={() =>
-              (navigation as any).navigate("LandmarkGuidance", { landmark })
+              (navigation as any).navigate("LandmarkGuidance", {
+                landmark,
+                polygonRings,
+                mapCenter,
+                mapRegion,
+              })
             }
             variant="primary"
           />
@@ -1495,14 +1500,15 @@ const ss = StyleSheet.create({
     borderRadius: 20,
   },
   imgCounterText: { color: "#FFF", fontSize: 12, fontWeight: "700" },
-  contentPad: { paddingHorizontal: 18 },
-  section: { marginVertical: 16 },
-  titleSection: { marginTop: 6, marginBottom: 4 },
+  contentPad: { paddingHorizontal: 16 },
+  section: { marginVertical: 11 },
+  titleSection: { marginTop: 4, marginBottom: 2 },
   title: {
-    fontSize: 22,
-    fontWeight: "600",
+    fontSize: 20,
+    fontWeight: "700",
     color: "#222222",
-    marginBottom: 10,
+    letterSpacing: -0.3,
+    marginBottom: 8,
   },
   plotBanner: {
     flexDirection: "row",

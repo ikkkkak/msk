@@ -1,20 +1,31 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
-import MapView, { Marker, Polyline, Polygon } from 'react-native-maps';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, Platform } from 'react-native';
+import MapView, { Marker, Polyline, Polygon, UrlTile } from 'react-native-maps';
 import Constants from 'expo-constants';
 import { getMapProvider } from '../utils/mapProvider';
-import { getPlatformMapViewConfig } from '../utils/mapTilerAndroid';
-import { PlatformMapTileLayer } from '../components/map/PlatformMapTileLayer';
+import { resolveLandmarkMapGeometry } from '../utils/landmarkMapGeometry';
 import * as Location from 'expo-location';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 type LatLng = { latitude: number; longitude: number };
-type LandmarkGuidanceParams = { landmark: any };
+type MapRegion = { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number };
+type LandmarkGuidanceParams = {
+  landmark: any;
+  polygonRings?: LatLng[][];
+  mapCenter?: LatLng | null;
+  mapRegion?: MapRegion | null;
+};
 
 const MAPBOX_TOKEN = (Constants.expoConfig?.extra as any)?.mapboxToken as
   | string
   | undefined;
+
+/** Real Mapbox raster tiles (satellite-streets / streets) rendered inside the map. */
+function mapboxTileUrl(kind: 'satellite' | 'standard'): string {
+  const style = kind === 'satellite' ? 'satellite-streets-v12' : 'streets-v12';
+  return `https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/512/{z}/{x}/{y}@2x?access_token=${MAPBOX_TOKEN}`;
+}
 
 // Anything shorter than this is treated as "the road reaches the plot" — no
 // off-road stretch is drawn (avoids a meaningless 3 m dashed line).
@@ -111,47 +122,58 @@ export const LandmarkGuidanceScreen = ({
   const [noRoadRoute, setNoRoadRoute] = useState(false);
   const [loading, setLoading] = useState(true);
   const [mapType, setMapType] = useState<'satellite' | 'standard'>('satellite');
+  const [mapReady, setMapReady] = useState(false);
+  const [fitCoords, setFitCoords] = useState<LatLng[]>([]);
 
-  // Plot polygon (valid vertices only) + centroid.
-  const polyCoords = useMemo<LatLng[]>(() => {
-    const pts = [
-      { latitude: landmark.point1_lat, longitude: landmark.point1_lng },
-      { latitude: landmark.point2_lat, longitude: landmark.point2_lng },
-      { latitude: landmark.point3_lat, longitude: landmark.point3_lng },
-      { latitude: landmark.point4_lat, longitude: landmark.point4_lng },
-    ];
-    return pts.filter(
+  // Plot geometry: use the SAME resolver the details map uses (habitat plot /
+  // corner points / sides), passed through by LandmarkDetails. Fall back to
+  // resolving locally so the screen still works if opened without params.
+  const { polyCoords, center } = useMemo(() => {
+    let rings = route.params.polygonRings;
+    let c = route.params.mapCenter ?? null;
+    if (!rings || !rings.length) {
+      const resolved = resolveLandmarkMapGeometry(landmark);
+      rings = resolved.polygonRings;
+      c = c ?? resolved.mapCenter;
+    }
+    const ring = (rings && rings[0]) || [];
+    const coords = ring.filter(
       (p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude),
     );
+    return { polyCoords: coords, center: c ?? centroidOf(coords) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [landmark]);
 
-  const center = useMemo(() => centroidOf(polyCoords), [polyCoords]);
+  const hasPlot = polyCoords.length >= 3 && Number.isFinite(center.latitude);
 
-  const initialRegion = useMemo(() => {
-    const lats = polyCoords.map((p) => p.latitude);
-    const lngs = polyCoords.map((p) => p.longitude);
-    const latDelta = Math.max(0.0016, (Math.max(...lats) - Math.min(...lats)) * 3);
-    const lngDelta = Math.max(0.0016, (Math.max(...lngs) - Math.min(...lngs)) * 3);
+  const initialRegion = useMemo<MapRegion>(() => {
+    const base = route.params.mapRegion;
+    if (base) {
+      // Zoom out from the tight detail crop so there's room for the route.
+      return {
+        latitude: base.latitude,
+        longitude: base.longitude,
+        latitudeDelta: Math.max(base.latitudeDelta * 3, 0.004),
+        longitudeDelta: Math.max(base.longitudeDelta * 3, 0.004),
+      };
+    }
     return {
-      latitude: center.latitude,
-      longitude: center.longitude,
-      latitudeDelta: latDelta,
-      longitudeDelta: lngDelta,
+      latitude: center.latitude || 18.0735,
+      longitude: center.longitude || -15.9582,
+      latitudeDelta: 0.02,
+      longitudeDelta: 0.02,
     };
-  }, [center, polyCoords]);
+  }, [center, route.params.mapRegion]);
 
-  const fitToRoute = useCallback(
-    (user: LatLng, extra: LatLng[]) => {
-      const all = [user, ...extra, ...polyCoords];
-      requestAnimationFrame(() => {
-        mapRef.current?.fitToCoordinates(all, {
-          edgePadding: { top: 90, right: 60, bottom: 90, left: 60 },
-          animated: true,
-        });
-      });
-    },
-    [polyCoords],
-  );
+  // Reliable fit: only runs once the map is ready AND we have coords to fit.
+  useEffect(() => {
+    if (!mapReady || fitCoords.length < 2) return;
+    const all = [...fitCoords, ...polyCoords];
+    mapRef.current?.fitToCoordinates(all, {
+      edgePadding: { top: 90, right: 60, bottom: 90, left: 60 },
+      animated: true,
+    });
+  }, [mapReady, fitCoords, polyCoords]);
 
   /**
    * ONE Mapbox Directions call. We ask for alternatives and keep the SHORTEST
@@ -199,7 +221,7 @@ export const LandmarkGuidanceScreen = ({
         setSandEnd(hasSand ? plotPt : null);
         setSandMeters(hasSand ? sand : 0);
         setNoRoadRoute(false);
-        fitToRoute(start, coords);
+        setFitCoords([start, ...coords]);
       } catch (e) {
         // Honest fallback: no road route. Show a straight line to the plot edge
         // and label it clearly — never fabricate a fake winding road.
@@ -211,7 +233,7 @@ export const LandmarkGuidanceScreen = ({
         setSandEnd(plotPt);
         setSandMeters(haversine(start, plotPt));
         setNoRoadRoute(true);
-        fitToRoute(start, [center]);
+        setFitCoords([start, center]);
         if ((e as Error)?.message === 'missing_token') {
           Alert.alert(
             t('guidance.routeError', 'Route Error'),
@@ -222,12 +244,16 @@ export const LandmarkGuidanceScreen = ({
         setLoading(false);
       }
     },
-    [center, polyCoords, fitToRoute, t],
+    [center, polyCoords, t],
   );
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      if (!hasPlot) {
+        setLoading(false);
+        return;
+      }
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert(t('common.error'), t('search.networkError'));
@@ -282,8 +308,11 @@ export const LandmarkGuidanceScreen = ({
           ref={mapRef}
           provider={getMapProvider()}
           style={{ flex: 1 }}
-          mapType={getPlatformMapViewConfig(mapType).mapType}
+          // Base is hidden on Android so only the Mapbox raster tiles show; iOS
+          // keeps a muted base under the tiles (Apple Maps has no "none").
+          mapType={Platform.OS === 'android' ? 'none' : 'standard'}
           initialRegion={initialRegion}
+          onMapReady={() => setMapReady(true)}
           showsPointsOfInterest={false}
           showsBuildings={false}
           showsTraffic={false}
@@ -298,7 +327,13 @@ export const LandmarkGuidanceScreen = ({
           maxZoomLevel={20}
           minZoomLevel={3}
         >
-          <PlatformMapTileLayer mapStyle={mapType} />
+          {/* Real Mapbox map tiles */}
+          <UrlTile
+            urlTemplate={mapboxTileUrl(mapType)}
+            tileSize={512}
+            maximumZ={20}
+            zIndex={-1}
+          />
 
           {/* Plot highlight */}
           {polyCoords.length >= 3 && (
@@ -443,7 +478,19 @@ export const LandmarkGuidanceScreen = ({
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.controlBtn}
-            onPress={() => userLoc && fitToRoute(userLoc, routeCoords.length ? routeCoords : [center])}
+            onPress={() => {
+              const all = [
+                ...(userLoc ? [userLoc] : []),
+                ...(routeCoords.length ? routeCoords : [center]),
+                ...polyCoords,
+              ];
+              if (all.length >= 2) {
+                mapRef.current?.fitToCoordinates(all, {
+                  edgePadding: { top: 90, right: 60, bottom: 90, left: 60 },
+                  animated: true,
+                });
+              }
+            }}
           >
             <MaterialIcons name="fit-screen" size={18} color="#111827" />
             <Text style={styles.controlText}>{t('guidance.overview', 'Overview')}</Text>
