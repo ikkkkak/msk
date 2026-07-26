@@ -1763,52 +1763,83 @@
   },
   "onboarding": {
     "welcome": {
-      "to": "WELCOME TO",
-      "meskeny": "MESKENY"
+      "title": "Welcome to",
+      "brand": "Meskeny",
+      "subtitle": "Find your perfect place in Mauritania",
+      "getStarted": "Get started",
+      "skipForNow": "I'll browse for now"
     },
-    "buttons": {
-      "skip": "Skip",
-      "next": "Next",
-      "back": "Back",
-      "continue": "Continue",
-      "signIn": "Sign in",
-      "signUp": "Sign up",
-      "skipForNow": "Skip for now"
+    "assistant": {
+      "badge": "AI",
+      "title": "Meet MeskenyGPT",
+      "subtitle": "Find the right opportunities and get clear help with government paperwork — right inside the app."
     },
-    "step1": {
-      "title": "What would you like to do?",
-      "rent": "Rent a property",
-      "buy": "Buy a property",
-      "land": "Buy land",
-      "explore": "Just exploring"
+    "cards": {
+      "saleTitle": "House for sale",
+      "saleMeta": "3 beds · House",
+      "landTitle": "Land for sale",
+      "landMeta": "Prime plot · Land"
     },
-    "step2": {
-      "title": "Choose your area",
-      "subtitle": "Select a city and zone to see relevant listings",
+    "intent": {
+      "title": "What are you",
+      "titleAccent": "here for?",
+      "subtitle": "Pick what fits you best",
+      "rentTitle": "I'm looking to rent",
+      "rentSub": "Find a home to rent",
+      "buyTitle": "I want to buy",
+      "buySub": "Purchase a property",
+      "landTitle": "I need land",
+      "landSub": "Buy or rent a plot",
+      "exploreTitle": "Just exploring",
+      "exploreSub": "Browsing what's available",
+      "skip": "Skip this step"
+    },
+    "location": {
+      "title": "Where do you",
+      "titleAccent": "want to look?",
+      "subtitle": "We'll show listings nearest to you first",
       "city": "City",
-      "zone": "Zone",
-      "any": "Any"
+      "neighbourhood": "Neighbourhood",
+      "anywhere": "Anywhere",
+      "skip": "Skip this step"
     },
-    "step3": {
-      "title": "Create your account",
-      "subtitle": "Sign up to save preferences and contact hosts. You can skip for now.",
-      "email": "Email",
-      "phone": "Phone",
-      "emailPlaceholder": "Enter your email",
-      "phonePlaceholder": "Enter phone number",
-      "terms": "I agree to Terms of Service and Privacy Policy",
-      "showPassword": "Show password",
-      "hidePassword": "Hide password",
-      "useAnother": "Use another email or phone"
+    "account": {
+      "title": "Create your",
+      "titleAccent": "account",
+      "subtitle": "Save searches & favourite listings",
+      "emailTab": "Email address",
+      "phoneTab": "Phone number",
+      "emailPlaceholder": "name@example.com",
+      "phonePlaceholder": "2X XX XX XX",
+      "terms": "I agree to the",
+      "termsService": "Terms of Service",
+      "and": "and",
+      "termsPrivacy": "Privacy Policy",
+      "continueWithout": "Continue without account",
+      "welcomeBackTitle": "Welcome",
+      "welcomeBackAccent": "back 👋",
+      "passwordPlaceholder": "Your password",
+      "signIn": "Sign in",
+      "setupTitle": "Let's set",
+      "setupAccent": "you up ✨",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "createPassword": "Create a password",
+      "createAccount": "Create account",
+      "emailLabel": "Email",
+      "phoneLabel": "Phone"
     },
-    "errors": {
-      "invalidEmail": "Enter a valid email.",
-      "invalidPhone": "Enter a valid 8-digit phone number.",
-      "noIdentifier": "No identifier to login. Please go back.",
-      "noIdentifierSignup": "No identifier to sign up. Please go back.",
-      "invalidCredentials": "Invalid credentials. Try again.",
-      "signupFailed": "Sign up failed. Try again.",
-      "verifyError": "Could not verify. Please try again."
+    "nav": {
+      "continue": "Continue",
+      "back": "Back"
+    },
+    "alerts": {
+      "errorTitle": "Error",
+      "verifyFail": "Could not verify. Please try again.",
+      "wrongPasswordTitle": "Wrong password",
+      "wrongPasswordBody": "Try again.",
+      "signupFailedTitle": "Sign up failed",
+      "tryAgain": "Try again."
     }
   },
   "search": {
@@ -4341,13 +4372,18 @@
       "analyzing": "Je comprends ta demande…",
       "genericSearching": "Je prépare une réponse claire pour toi…",
       "genericFinalizing": "Je finalise les derniers détails…",
-      "genericAnalyzing": "Je réfléchis à ta question…"
+      "genericAnalyzing": "Je réfléchis à ta question…",
+      "onit": "On it…",
+      "getting": "Getting you what you need…",
+      "thinking": "Thinking it through…",
+      "composing": "Composing your answer…"
     },
     "agent": {
       "complete": "Finished",
       "deepThinkingDone": "Finished thinking",
       "preparing": "Thinking…",
-      "stepSkipped": "Skipped"
+      "stepSkipped": "Skipped",
+      "toggleSteps": "Toggle reasoning steps"
     },
     "badgeLand": "Land",
     "cadastreBadge": "Cadastre",
@@ -4386,9 +4422,29 @@
         "title": "Investment opportunities",
         "subtitle": "Rationale · risks · returns",
         "prompt": "Show me investment-style property and land opportunities available now. For each option, give a concise rationale and list practical risks to verify (title, access, utilities)."
+      },
+      "label": "Try one of these",
+      "procedure": {
+        "title": "Property procedures",
+        "subtitle": "Ownership transfer · titles · documents",
+        "prompt": "Explain the official procedure to transfer ownership of a land plot in Mauritania — the required documents, fees, and steps. Cite the source."
       }
     },
-    "tapToSkip": "Tap to reveal"
+    "tapToSkip": "Tap to reveal",
+    "stop": "Stop",
+    "searchedWeb": "Searched",
+    "sourcesWord": "sources",
+    "referencesTitle": "Sources",
+    "referencesHint": "MeskenyGPT searched these real sources to ground its answer. Tap any to open the original page.",
+    "empty": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "headline": "What can I help you find?",
+      "subtitle": "Homes, land, market value, and property procedures — just ask."
+    },
+    "officialSource": "Official source",
+    "retry": "Try again"
   },
   "meskenyLanding": {
     "eyebrow": "AI HOME SEARCH",
@@ -6043,5 +6099,11 @@
     "error": "Failed to load videos",
     "label": "Video feed",
     "loading": "Loading videos..."
+  },
+  "gptBanner": {
+    "title": "Need any help?",
+    "subtitle": "Find a home, or get help with official property papers.",
+    "searchHome": "Search a home",
+    "govPapers": "Gov papers"
   }
 }

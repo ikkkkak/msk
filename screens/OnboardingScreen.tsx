@@ -48,9 +48,11 @@ import {
   Key,
   MapPin,
   MapTrifold,
+  Sparkle,
 } from "phosphor-react-native";
 import * as Haptics from "expo-haptics";
 import axios from "axios";
+import { useTranslation } from "react-i18next";
 import { useUser } from "../hooks/useUser";
 import {
   checkUserExists,
@@ -274,6 +276,7 @@ interface NavBarProps {
   nextDisabled?: boolean;
   nextLoading?: boolean;
   bottomInset?: number;
+  rtl?: boolean;
 }
 function NavBar({
   showBack = false,
@@ -283,6 +286,7 @@ function NavBar({
   nextDisabled = false,
   nextLoading = false,
   bottomInset = 0,
+  rtl = false,
 }: NavBarProps) {
   const backOp = useSharedValue(showBack ? 1 : 0);
   const backTx = useSharedValue(showBack ? 0 : -16);
@@ -302,8 +306,8 @@ function NavBar({
 
   return (
     <View style={[nb.wrap, { paddingBottom: Math.max(bottomInset + 4, 14) }]}>
-      <View style={nb.bar}>
-        {/* Back circle — fades + slides from left */}
+      <View style={[nb.bar, rtl && { flexDirection: "row-reverse" }]}>
+        {/* Back circle — fades + slides in */}
         {showBack && (
           <>
             <Animated.View style={[nb.backWrap, backStyle]}>
@@ -313,7 +317,11 @@ function NavBar({
                 activeOpacity={0.72}
                 disabled={!showBack}
               >
-                <ArrowLeft size={17} color="#444" weight="bold" />
+                {rtl ? (
+                  <ArrowRight size={17} color="#444" weight="bold" />
+                ) : (
+                  <ArrowLeft size={17} color="#444" weight="bold" />
+                )}
               </TouchableOpacity>
             </Animated.View>
             <View style={{ width: 8 }} />
@@ -322,7 +330,11 @@ function NavBar({
 
         {/* Pill — always fills remaining space */}
         <TouchableOpacity
-          style={[nb.pill, nextDisabled && nb.pillOff]}
+          style={[
+            nb.pill,
+            rtl && { flexDirection: "row-reverse" },
+            nextDisabled && nb.pillOff,
+          ]}
           onPress={onNext}
           disabled={nextDisabled || nextLoading}
           activeOpacity={0.83}
@@ -332,7 +344,11 @@ function NavBar({
           ) : (
             <>
               <Text style={nb.pillTxt}>{nextLabel}</Text>
-              <ArrowRight size={15} color="#FFF" weight="bold" />
+              {rtl ? (
+                <ArrowLeft size={15} color="#FFF" weight="bold" />
+              ) : (
+                <ArrowRight size={15} color="#FFF" weight="bold" />
+              )}
             </>
           )}
         </TouchableOpacity>
@@ -394,10 +410,18 @@ function Ghost({ label, onPress }: { label: string; onPress: () => void }) {
     </TouchableOpacity>
   );
 }
-function IdPill({ type, value }: { type: "email" | "phone"; value: string }) {
+function IdPill({
+  type,
+  value,
+  label,
+}: {
+  type: "email" | "phone";
+  value: string;
+  label: string;
+}) {
   return (
     <View style={g.idPill}>
-      <Text style={g.idLabel}>{type === "phone" ? "Phone" : "Email"}</Text>
+      <Text style={g.idLabel}>{label}</Text>
       <Text style={g.idValue}>
         {type === "phone" ? `+222 ${value}` : value}
       </Text>
@@ -448,27 +472,32 @@ const ci = StyleSheet.create({
 const INTENTS: {
   key: OnboardingIntent;
   Icon: any;
-  title: string;
-  sub: string;
+  titleKey: string;
+  subKey: string;
 }[] = [
   {
     key: "rent",
     Icon: House,
-    title: "I'm looking to rent",
-    sub: "Find a home to rent",
+    titleKey: "onboarding.intent.rentTitle",
+    subKey: "onboarding.intent.rentSub",
   },
-  { key: "buy", Icon: Key, title: "I want to buy", sub: "Purchase a property" },
+  {
+    key: "buy",
+    Icon: Key,
+    titleKey: "onboarding.intent.buyTitle",
+    subKey: "onboarding.intent.buySub",
+  },
   {
     key: "land",
     Icon: MapTrifold,
-    title: "I need land",
-    sub: "Buy or rent a plot",
+    titleKey: "onboarding.intent.landTitle",
+    subKey: "onboarding.intent.landSub",
   },
   {
     key: "explore",
     Icon: Compass,
-    title: "Just exploring",
-    sub: "Browsing what's available",
+    titleKey: "onboarding.intent.exploreTitle",
+    subKey: "onboarding.intent.exploreSub",
   },
 ];
 
@@ -482,6 +511,12 @@ interface Props {
 export default function OnboardingScreen({ onComplete }: Props) {
   const { login } = useUser();
   const insets = useSafeAreaInsets();
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === "ar";
+  // Applied to headings/body so Arabic reads right-to-left.
+  const rtlText = isRTL
+    ? ({ writingDirection: "rtl", textAlign: "right" } as const)
+    : undefined;
 
   const [step, setStep] = useState(0);
   const [storageChecked, setStorageChecked] = useState(false);
@@ -718,7 +753,10 @@ export default function OnboardingScreen({ onComplete }: Props) {
       if (gap < 800) await new Promise((r) => setTimeout(r, 800 - gap));
       setAuthFlow(res?.exists ? "login" : "signup");
     } catch {
-      Alert.alert("Error", "Could not verify. Please try again.");
+      Alert.alert(
+        t("onboarding.alerts.errorTitle"),
+        t("onboarding.alerts.verifyFail"),
+      );
     } finally {
       setIsChecking(false);
     }
@@ -738,11 +776,14 @@ export default function OnboardingScreen({ onComplete }: Props) {
         onComplete();
       }
     } catch (e: any) {
-      Alert.alert("Wrong password", e?.response?.data?.error || "Try again.");
+      Alert.alert(
+        t("onboarding.alerts.wrongPasswordTitle"),
+        e?.response?.data?.error || t("onboarding.alerts.tryAgain"),
+      );
     } finally {
       setIsLoading(false);
     }
-  }, [password, login, onComplete, finish, pending]);
+  }, [password, login, onComplete, finish, pending, t]);
 
   const doSignup = useCallback(async () => {
     if (
@@ -774,11 +815,14 @@ export default function OnboardingScreen({ onComplete }: Props) {
         onComplete();
       }
     } catch (e: any) {
-      Alert.alert("Sign up failed", e?.response?.data?.error || "Try again.");
+      Alert.alert(
+        t("onboarding.alerts.signupFailedTitle"),
+        e?.response?.data?.error || t("onboarding.alerts.tryAgain"),
+      );
     } finally {
       setIsLoading(false);
     }
-  }, [firstName, lastName, password, login, onComplete, finish, pending]);
+  }, [firstName, lastName, password, login, onComplete, finish, pending, t]);
 
   const resetAuth = useCallback(() => {
     setAuthFlow("initial");
@@ -831,35 +875,58 @@ export default function OnboardingScreen({ onComplete }: Props) {
             </Animated.View>
             <Animated.View style={[g.textWrap, txtSt]}>
               <Text style={g.wTitle}>
-                Welcome to <Text style={g.accent}>Meskeny</Text>
+                {t("onboarding.welcome.title")}{" "}
+                <Text style={g.accent}>{t("onboarding.welcome.brand")}</Text>
               </Text>
-              <Text style={g.wSub}>Find your perfect place in Mauritania</Text>
+              <Text style={g.wSub}>{t("onboarding.welcome.subtitle")}</Text>
+              {/* MeskenyGPT value prop — non-disruptive, informational */}
+              <View style={[g.aiChip, isRTL && { flexDirection: "row-reverse" }]}>
+                <View style={g.aiIcon}>
+                  <Sparkle size={15} color="#D16024" weight="fill" />
+                </View>
+                <View style={g.aiChipText}>
+                  <Text style={[g.aiChipTitle, rtlText]}>
+                    {t("onboarding.assistant.title")}
+                  </Text>
+                  <Text style={[g.aiChipSub, rtlText]}>
+                    {t("onboarding.assistant.subtitle")}
+                  </Text>
+                </View>
+              </View>
             </Animated.View>
             {/* Cards — fanned from center */}
             <Animated.View style={[g.cardAbsL, c1St]}>
               <View style={g.card1}>
                 <CardInner
-                  title="House for sale"
+                  title={t("onboarding.cards.saleTitle")}
                   uri={require("../assets/onboarding/1.avif")}
                   price="899,000 MRU"
-                  meta="3 beds · House"
+                  meta={t("onboarding.cards.saleMeta")}
                 />
               </View>
             </Animated.View>
             <Animated.View style={[g.cardAbsR, c2St]}>
               <View style={g.card2}>
                 <CardInner
-                  title="Land for sale"
+                  title={t("onboarding.cards.landTitle")}
                   uri={require("../assets/land.jpg")}
                   price="723,000 MRU"
-                  meta="4 beds · Land"
+                  meta={t("onboarding.cards.landMeta")}
                 />
               </View>
             </Animated.View>
           </View>
           <View style={{ paddingBottom: btmPad }}>
-            <NavBar showBack={false} nextLabel="Get started" onNext={goNext} />
-            <Ghost label="I'll skip for now" onPress={skipAcc} />
+            <NavBar
+              showBack={false}
+              nextLabel={t("onboarding.welcome.getStarted")}
+              onNext={goNext}
+              rtl={isRTL}
+            />
+            <Ghost
+              label={t("onboarding.welcome.skipForNow")}
+              onPress={skipAcc}
+            />
           </View>
         </View>
       )}
@@ -872,18 +939,26 @@ export default function OnboardingScreen({ onComplete }: Props) {
               showsVerticalScrollIndicator={false}
               contentContainerStyle={g.scrollPad}
             >
-              <Text style={g.bigQ}>
-                What are you{"\n"}
-                <Text style={g.accent}>here for?</Text>
+              <Text style={[g.bigQ, rtlText]}>
+                {t("onboarding.intent.title")}{"\n"}
+                <Text style={g.accent}>
+                  {t("onboarding.intent.titleAccent")}
+                </Text>
               </Text>
-              <Text style={g.bigSub}>Pick what fits you best</Text>
+              <Text style={[g.bigSub, rtlText]}>
+                {t("onboarding.intent.subtitle")}
+              </Text>
               <View style={g.intentList}>
-                {INTENTS.map(({ key, Icon, title, sub }) => {
+                {INTENTS.map(({ key, Icon, titleKey, subKey }) => {
                   const on = intent === key;
                   return (
                     <TouchableOpacity
                       key={key}
-                      style={[g.iRow, on && g.iRowOn]}
+                      style={[
+                        g.iRow,
+                        isRTL && { flexDirection: "row-reverse" },
+                        on && g.iRowOn,
+                      ]}
                       onPress={() => {
                         haptic();
                         setIntent(key);
@@ -894,10 +969,12 @@ export default function OnboardingScreen({ onComplete }: Props) {
                         <Icon size={20} color={on ? "#FFF" : "#333"} />
                       </View>
                       <View style={g.iLabels}>
-                        <Text style={[g.iTitle, on && g.iTitleOn]}>
-                          {title}
+                        <Text style={[g.iTitle, on && g.iTitleOn, rtlText]}>
+                          {t(titleKey)}
                         </Text>
-                        <Text style={[g.iSub, on && g.iSubOn]}>{sub}</Text>
+                        <Text style={[g.iSub, on && g.iSubOn, rtlText]}>
+                          {t(subKey)}
+                        </Text>
                       </View>
                       <View style={[g.radio, on && g.radioOn]}>
                         {on && <View style={g.radioDot} />}
@@ -913,9 +990,11 @@ export default function OnboardingScreen({ onComplete }: Props) {
               showBack
               onBack={goBack}
               onNext={goNext}
+              nextLabel={t("onboarding.nav.continue")}
               nextDisabled={!intent}
+              rtl={isRTL}
             />
-            <Ghost label="Skip this step" onPress={skipAcc} />
+            <Ghost label={t("onboarding.intent.skip")} onPress={skipAcc} />
           </View>
         </View>
       )}
@@ -928,24 +1007,29 @@ export default function OnboardingScreen({ onComplete }: Props) {
               showsVerticalScrollIndicator={false}
               contentContainerStyle={g.scrollPad}
             >
-              <Text style={g.bigQ}>
-                Where do you{"\n"}
-                <Text style={g.accent}>want to look?</Text>
+              <Text style={[g.bigQ, rtlText]}>
+                {t("onboarding.location.title")}{"\n"}
+                <Text style={g.accent}>
+                  {t("onboarding.location.titleAccent")}
+                </Text>
               </Text>
-              <Text style={g.bigSub}>
-                We'll show listings nearest to you first
+              <Text style={[g.bigSub, rtlText]}>
+                {t("onboarding.location.subtitle")}
               </Text>
 
               {/* City accordion */}
               <AccordionPanel
-                label="City"
+                label={t("onboarding.location.city")}
                 value={selectedCityName}
                 isOpen={cityOpen}
                 onToggle={() => setCityOpen((o) => !o)}
                 loading={loadingCities}
               >
                 {[
-                  { id: null as number | null, name: "Anywhere" },
+                  {
+                    id: null as number | null,
+                    name: t("onboarding.location.anywhere"),
+                  },
                   ...cities,
                 ].map((city) => (
                   <LocationRow
@@ -960,14 +1044,17 @@ export default function OnboardingScreen({ onComplete }: Props) {
               {/* Zone accordion — only rendered once city is chosen */}
               {cityId !== null && (
                 <AccordionPanel
-                  label="Neighbourhood"
+                  label={t("onboarding.location.neighbourhood")}
                   value={selectedZoneName}
                   isOpen={zoneOpen}
                   onToggle={() => setZoneOpen((o) => !o)}
                   loading={loadingZones}
                 >
                   {[
-                    { id: null as number | null, name: "Anywhere" },
+                    {
+                      id: null as number | null,
+                      name: t("onboarding.location.anywhere"),
+                    },
                     ...zones,
                   ].map((zone) => (
                     <LocationRow
@@ -985,8 +1072,14 @@ export default function OnboardingScreen({ onComplete }: Props) {
             </ScrollView>
           </Animated.View>
           <View style={{ paddingBottom: btmPad }}>
-            <NavBar showBack onBack={goBack} onNext={goNext} />
-            <Ghost label="Skip this step" onPress={skipAcc} />
+            <NavBar
+              showBack
+              onBack={goBack}
+              onNext={goNext}
+              nextLabel={t("onboarding.nav.continue")}
+              rtl={isRTL}
+            />
+            <Ghost label={t("onboarding.location.skip")} onPress={skipAcc} />
           </View>
         </View>
       )}
@@ -1006,12 +1099,14 @@ export default function OnboardingScreen({ onComplete }: Props) {
             <Animated.View style={fadeUp}>
               {authFlow === "initial" && (
                 <>
-                  <Text style={g.bigQ}>
-                    Create your{"\n"}
-                    <Text style={g.accent}>account</Text>
+                  <Text style={[g.bigQ, rtlText]}>
+                    {t("onboarding.account.title")}{"\n"}
+                    <Text style={g.accent}>
+                      {t("onboarding.account.titleAccent")}
+                    </Text>
                   </Text>
-                  <Text style={g.bigSub}>
-                    Save searches &amp; favourite listings
+                  <Text style={[g.bigSub, rtlText]}>
+                    {t("onboarding.account.subtitle")}
                   </Text>
 
                   <View style={g.tabs}>
@@ -1022,7 +1117,9 @@ export default function OnboardingScreen({ onComplete }: Props) {
                         onPress={() => setAuthTab(tab)}
                       >
                         <Text style={[g.tabTxt, authTab === tab && g.tabTxtOn]}>
-                          {tab === "email" ? "Email address" : "Phone number"}
+                          {tab === "email"
+                            ? t("onboarding.account.emailTab")
+                            : t("onboarding.account.phoneTab")}
                         </Text>
                       </TouchableOpacity>
                     ))}
@@ -1030,10 +1127,10 @@ export default function OnboardingScreen({ onComplete }: Props) {
 
                   {authTab === "email" ? (
                     <TextInput
-                      style={g.input}
+                      style={[g.input, rtlText]}
                       value={email}
                       onChangeText={setEmail}
-                      placeholder="name@example.com"
+                      placeholder={t("onboarding.account.emailPlaceholder")}
                       placeholderTextColor="#C0C0C0"
                       keyboardType="email-address"
                       autoCapitalize="none"
@@ -1050,7 +1147,7 @@ export default function OnboardingScreen({ onComplete }: Props) {
                         onChangeText={(v) =>
                           setPhone(v.replace(/\D/g, "").slice(0, 8))
                         }
-                        placeholder="2X XX XX XX"
+                        placeholder={t("onboarding.account.phonePlaceholder")}
                         placeholderTextColor="#C0C0C0"
                         keyboardType="phone-pad"
                         maxLength={8}
@@ -1060,17 +1157,25 @@ export default function OnboardingScreen({ onComplete }: Props) {
 
                   {hasId && (
                     <TouchableOpacity
-                      style={g.termsRow}
+                      style={[
+                        g.termsRow,
+                        isRTL && { flexDirection: "row-reverse" },
+                      ]}
                       onPress={() => setAcceptedTerms((v) => !v)}
                       activeOpacity={0.8}
                     >
                       <View style={[g.chk, acceptedTerms && g.chkOn]}>
                         {acceptedTerms && <Text style={g.chkMark}>✓</Text>}
                       </View>
-                      <Text style={g.termsTxt}>
-                        I agree to the{" "}
-                        <Text style={g.termsLink}>Terms of Service</Text> and{" "}
-                        <Text style={g.termsLink}>Privacy Policy</Text>
+                      <Text style={[g.termsTxt, rtlText]}>
+                        {t("onboarding.account.terms")}{" "}
+                        <Text style={g.termsLink}>
+                          {t("onboarding.account.termsService")}
+                        </Text>{" "}
+                        {t("onboarding.account.and")}{" "}
+                        <Text style={g.termsLink}>
+                          {t("onboarding.account.termsPrivacy")}
+                        </Text>
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -1081,31 +1186,42 @@ export default function OnboardingScreen({ onComplete }: Props) {
                       showBack
                       onBack={goBack}
                       onNext={continueAuth}
-                      nextLabel="Continue"
+                      nextLabel={t("onboarding.nav.continue")}
                       nextDisabled={!hasId || !acceptedTerms || !isValid}
                       nextLoading={isChecking}
+                      rtl={isRTL}
                     />
-                    <Ghost label="Continue without account" onPress={skipAll} />
+                    <Ghost
+                      label={t("onboarding.account.continueWithout")}
+                      onPress={skipAll}
+                    />
                   </View>
                 </>
               )}
 
               {authFlow === "login" && (
                 <>
-                  <Text style={g.bigQ}>
-                    Welcome{"\n"}
-                    <Text style={g.accent}>back 👋</Text>
+                  <Text style={[g.bigQ, rtlText]}>
+                    {t("onboarding.account.welcomeBackTitle")}{"\n"}
+                    <Text style={g.accent}>
+                      {t("onboarding.account.welcomeBackAccent")}
+                    </Text>
                   </Text>
                   <IdPill
                     type={pending?.type ?? "email"}
                     value={pending?.value ?? ""}
+                    label={
+                      (pending?.type ?? "email") === "phone"
+                        ? t("onboarding.account.phoneLabel")
+                        : t("onboarding.account.emailLabel")
+                    }
                   />
                   <View style={g.inputEye}>
                     <TextInput
-                      style={g.inputInner}
+                      style={[g.inputInner, rtlText]}
                       value={password}
                       onChangeText={setPassword}
-                      placeholder="Your password"
+                      placeholder={t("onboarding.account.passwordPlaceholder")}
                       placeholderTextColor="#C0C0C0"
                       secureTextEntry={!showPwd}
                       autoCapitalize="none"
@@ -1126,9 +1242,10 @@ export default function OnboardingScreen({ onComplete }: Props) {
                       showBack
                       onBack={resetAuth}
                       onNext={doLogin}
-                      nextLabel="Sign in"
+                      nextLabel={t("onboarding.account.signIn")}
                       nextDisabled={!password.trim()}
                       nextLoading={isLoading}
+                      rtl={isRTL}
                     />
                   </View>
                 </>
@@ -1136,38 +1253,50 @@ export default function OnboardingScreen({ onComplete }: Props) {
 
               {authFlow === "signup" && (
                 <>
-                  <Text style={g.bigQ}>
-                    Let's set{"\n"}
-                    <Text style={g.accent}>you up ✨</Text>
+                  <Text style={[g.bigQ, rtlText]}>
+                    {t("onboarding.account.setupTitle")}{"\n"}
+                    <Text style={g.accent}>
+                      {t("onboarding.account.setupAccent")}
+                    </Text>
                   </Text>
                   <IdPill
                     type={pending?.type ?? "email"}
                     value={pending?.value ?? ""}
+                    label={
+                      (pending?.type ?? "email") === "phone"
+                        ? t("onboarding.account.phoneLabel")
+                        : t("onboarding.account.emailLabel")
+                    }
                   />
-                  <View style={g.nameRow}>
+                  <View
+                    style={[
+                      g.nameRow,
+                      isRTL && { flexDirection: "row-reverse" },
+                    ]}
+                  >
                     <TextInput
-                      style={[g.input, g.inputHalf]}
+                      style={[g.input, g.inputHalf, rtlText]}
                       value={firstName}
                       onChangeText={setFirstName}
-                      placeholder="First name"
+                      placeholder={t("onboarding.account.firstName")}
                       placeholderTextColor="#C0C0C0"
                       autoCapitalize="words"
                     />
                     <TextInput
-                      style={[g.input, g.inputHalf]}
+                      style={[g.input, g.inputHalf, rtlText]}
                       value={lastName}
                       onChangeText={setLastName}
-                      placeholder="Last name"
+                      placeholder={t("onboarding.account.lastName")}
                       placeholderTextColor="#C0C0C0"
                       autoCapitalize="words"
                     />
                   </View>
                   <View style={g.inputEye}>
                     <TextInput
-                      style={g.inputInner}
+                      style={[g.inputInner, rtlText]}
                       value={password}
                       onChangeText={setPassword}
-                      placeholder="Create a password"
+                      placeholder={t("onboarding.account.createPassword")}
                       placeholderTextColor="#C0C0C0"
                       secureTextEntry={!showPwd}
                       autoCapitalize="none"
@@ -1188,13 +1317,14 @@ export default function OnboardingScreen({ onComplete }: Props) {
                       showBack
                       onBack={resetAuth}
                       onNext={doSignup}
-                      nextLabel="Create account"
+                      nextLabel={t("onboarding.account.createAccount")}
                       nextDisabled={
                         !firstName.trim() ||
                         !lastName.trim() ||
                         !password.trim()
                       }
                       nextLoading={isLoading}
+                      rtl={isRTL}
                     />
                   </View>
                 </>
@@ -1257,6 +1387,43 @@ const g = StyleSheet.create({
     color: "#D16024",
     textDecorationLine: "underline",
     textDecorationColor: "#D16024",
+  },
+
+  // MeskenyGPT value-prop chip on the welcome screen
+  aiChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 18,
+    maxWidth: 320,
+    backgroundColor: "#FFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#F0E4DC",
+    paddingVertical: 11,
+    paddingHorizontal: 13,
+    shadowColor: "#D16024",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  aiIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: "#FBEDE4",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  aiChipText: { flex: 1 },
+  aiChipTitle: { fontSize: 13, fontWeight: "800", color: "#1A1A1A" },
+  aiChipSub: {
+    fontSize: 11.5,
+    color: "#9A9A9A",
+    lineHeight: 16,
+    marginTop: 1,
   },
 
   card1: {

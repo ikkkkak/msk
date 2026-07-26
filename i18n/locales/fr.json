@@ -1764,52 +1764,83 @@
   },
   "onboarding": {
     "welcome": {
-      "to": "BIENVENUE SUR",
-      "meskeny": "MESKENY"
+      "title": "Bienvenue sur",
+      "brand": "Meskeny",
+      "subtitle": "Trouvez le logement idéal en Mauritanie",
+      "getStarted": "Commencer",
+      "skipForNow": "Je regarde d'abord"
     },
-    "buttons": {
-      "skip": "Passer",
-      "next": "Suivant",
-      "back": "Retour",
-      "continue": "Continuer",
-      "signIn": "Se connecter",
-      "signUp": "S'inscrire",
-      "skipForNow": "Passer pour l'instant"
+    "assistant": {
+      "badge": "IA",
+      "title": "Découvrez MeskenyGPT",
+      "subtitle": "Trouvez les bonnes opportunités et obtenez une aide claire pour les démarches administratives — directement dans l'application."
     },
-    "step1": {
-      "title": "Que souhaitez-vous faire ?",
-      "rent": "Louer une propriété",
-      "buy": "Acheter une propriété",
-      "land": "Acheter un terrain",
-      "explore": "Juste explorer"
+    "cards": {
+      "saleTitle": "Maison à vendre",
+      "saleMeta": "3 ch · Maison",
+      "landTitle": "Terrain à vendre",
+      "landMeta": "Beau lot · Terrain"
     },
-    "step2": {
-      "title": "Choisissez votre zone",
-      "subtitle": "Sélectionnez une ville et une zone pour voir les annonces pertinentes",
+    "intent": {
+      "title": "Que cherchez-",
+      "titleAccent": "vous ?",
+      "subtitle": "Choisissez ce qui vous convient le mieux",
+      "rentTitle": "Je veux louer",
+      "rentSub": "Trouver un logement à louer",
+      "buyTitle": "Je veux acheter",
+      "buySub": "Acquérir une propriété",
+      "landTitle": "Je cherche un terrain",
+      "landSub": "Acheter ou louer un lot",
+      "exploreTitle": "Je regarde simplement",
+      "exploreSub": "Parcourir ce qui est disponible",
+      "skip": "Passer cette étape"
+    },
+    "location": {
+      "title": "Où voulez-",
+      "titleAccent": "vous chercher ?",
+      "subtitle": "Nous montrons d'abord les annonces les plus proches de vous",
       "city": "Ville",
-      "zone": "Zone",
-      "any": "Tout"
+      "neighbourhood": "Quartier",
+      "anywhere": "Partout",
+      "skip": "Passer cette étape"
     },
-    "step3": {
-      "title": "Créez votre compte",
-      "subtitle": "Inscrivez-vous pour enregistrer vos préférences et contacter les hôtes. Vous pouvez passer pour l'instant.",
-      "email": "E-mail",
-      "phone": "Téléphone",
-      "emailPlaceholder": "Entrez votre e-mail",
-      "phonePlaceholder": "Entrez le numéro de téléphone",
-      "terms": "J'accepte les Conditions d'Utilisation et la Politique de Confidentialité",
-      "showPassword": "Afficher le mot de passe",
-      "hidePassword": "Masquer le mot de passe",
-      "useAnother": "Utiliser un autre e-mail ou téléphone"
+    "account": {
+      "title": "Créez votre",
+      "titleAccent": "compte",
+      "subtitle": "Enregistrez vos recherches et vos favoris",
+      "emailTab": "Adresse e-mail",
+      "phoneTab": "Numéro de téléphone",
+      "emailPlaceholder": "nom@exemple.com",
+      "phonePlaceholder": "2X XX XX XX",
+      "terms": "J'accepte les",
+      "termsService": "Conditions d'utilisation",
+      "and": "et la",
+      "termsPrivacy": "Politique de confidentialité",
+      "continueWithout": "Continuer sans compte",
+      "welcomeBackTitle": "Bon retour",
+      "welcomeBackAccent": "parmi nous 👋",
+      "passwordPlaceholder": "Votre mot de passe",
+      "signIn": "Se connecter",
+      "setupTitle": "Configurons",
+      "setupAccent": "votre profil ✨",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "createPassword": "Créer un mot de passe",
+      "createAccount": "Créer le compte",
+      "emailLabel": "E-mail",
+      "phoneLabel": "Téléphone"
     },
-    "errors": {
-      "invalidEmail": "Entrez un e-mail valide.",
-      "invalidPhone": "Entrez un numéro de téléphone valide à 8 chiffres.",
-      "noIdentifier": "Aucun identifiant pour se connecter. Veuillez revenir en arrière.",
-      "noIdentifierSignup": "Aucun identifiant pour s'inscrire. Veuillez revenir en arrière.",
-      "invalidCredentials": "Identifiants invalides. Réessayez.",
-      "signupFailed": "L'inscription a échoué. Réessayez.",
-      "verifyError": "Impossible de vérifier. Veuillez réessayer."
+    "nav": {
+      "continue": "Continuer",
+      "back": "Retour"
+    },
+    "alerts": {
+      "errorTitle": "Erreur",
+      "verifyFail": "Impossible de vérifier. Veuillez réessayer.",
+      "wrongPasswordTitle": "Mot de passe incorrect",
+      "wrongPasswordBody": "Réessayez.",
+      "signupFailedTitle": "L'inscription a échoué",
+      "tryAgain": "Réessayez."
     }
   },
   "search": {
@@ -4344,7 +4375,11 @@
       "analyzing": "Je comprends ta demande…",
       "genericSearching": "Je prépare une réponse claire pour toi…",
       "genericFinalizing": "Je finalise les derniers détails…",
-      "genericAnalyzing": "Je réfléchis à ta question…"
+      "genericAnalyzing": "Je réfléchis à ta question…",
+      "onit": "Je m'en occupe…",
+      "getting": "Je récupère ce qu'il vous faut…",
+      "thinking": "Je réfléchis…",
+      "composing": "Je rédige votre réponse…"
     },
     "plotBoundary": "Limite du terrain",
     "plotNumber": "Parcelle {{number}}",
@@ -4352,7 +4387,8 @@
       "complete": "Terminé",
       "deepThinkingDone": "Réflexion terminée",
       "preparing": "Réflexion…",
-      "stepSkipped": "Ignoré"
+      "stepSkipped": "Ignoré",
+      "toggleSteps": "Afficher/masquer le raisonnement"
     },
     "badgeLand": "Terrain",
     "cadastreBadge": "Cadastre",
@@ -4390,9 +4426,29 @@
         "title": "Opportunités d'investissement",
         "subtitle": "Analyse · risques · rendement",
         "prompt": "Montrez-moi des opportunités d'investissement immobilier et foncier disponibles. Pour chaque option, donnez une analyse concise et les risques pratiques à vérifier (titre, accès, réseaux)."
+      },
+      "label": "Essayez l'un de ceux-ci",
+      "procedure": {
+        "title": "Démarches immobilières",
+        "subtitle": "Transfert · titres · documents",
+        "prompt": "Expliquez la procédure officielle pour transférer la propriété d'un terrain en Mauritanie — documents requis, frais et étapes. Citez la source."
       }
     },
-    "tapToSkip": "Appuyez pour afficher"
+    "tapToSkip": "Appuyez pour afficher",
+    "stop": "Arrêter",
+    "searchedWeb": "Recherche dans",
+    "sourcesWord": "sources",
+    "referencesTitle": "Sources",
+    "referencesHint": "MeskenyGPT a consulté ces sources réelles pour fonder sa réponse. Touchez-en une pour ouvrir la page d'origine.",
+    "empty": {
+      "morning": "Bonjour",
+      "afternoon": "Bon après-midi",
+      "evening": "Bonsoir",
+      "headline": "Que puis-je vous aider à trouver ?",
+      "subtitle": "Logements, terrains, valeur du marché et démarches immobilières — demandez."
+    },
+    "officialSource": "Source officielle",
+    "retry": "Réessayer"
   },
   "meskenyLanding": {
     "eyebrow": "RECHERCHE IMMOBILIÈRE IA",
@@ -6101,5 +6157,11 @@
     "error": "Failed to load videos",
     "label": "Video feed",
     "loading": "Loading videos..."
+  },
+  "gptBanner": {
+    "title": "Besoin d'aide ?",
+    "subtitle": "Trouvez un logement ou de l'aide pour vos papiers immobiliers officiels.",
+    "searchHome": "Chercher un logement",
+    "govPapers": "Papiers officiels"
   }
 }

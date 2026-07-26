@@ -1765,52 +1765,83 @@
   },
   "onboarding": {
     "welcome": {
-      "to": "مرحباً بك في",
-      "meskeny": "مسكني"
+      "title": "مرحباً بك في",
+      "brand": "مسكني",
+      "subtitle": "اعثر على مكانك المثالي في موريتانيا",
+      "getStarted": "ابدأ الآن",
+      "skipForNow": "سأتصفّح الآن"
     },
-    "buttons": {
-      "skip": "تخطي",
-      "next": "التالي",
-      "back": "رجوع",
-      "continue": "متابعة",
-      "signIn": "تسجيل الدخول",
-      "signUp": "إنشاء حساب",
-      "skipForNow": "تخطي الآن"
+    "assistant": {
+      "badge": "ذكاء",
+      "title": "تعرّف على مسكنيGPT",
+      "subtitle": "اعثر على الفرص المناسبة واحصل على مساعدة واضحة في الإجراءات الحكومية — داخل التطبيق مباشرة."
     },
-    "step1": {
-      "title": "ماذا تريد أن تفعل؟",
-      "rent": "استئجار عقار",
-      "buy": "شراء عقار",
-      "land": "شراء أرض",
-      "explore": "استكشاف فقط"
+    "cards": {
+      "saleTitle": "منزل للبيع",
+      "saleMeta": "3 غرف · منزل",
+      "landTitle": "أرض للبيع",
+      "landMeta": "قطعة مميزة · أرض"
     },
-    "step2": {
-      "title": "اختر منطقتك",
-      "subtitle": "حدد المدينة والمنطقة لمشاهدة القوائم ذات الصلة",
+    "intent": {
+      "title": "ما الذي",
+      "titleAccent": "تبحث عنه؟",
+      "subtitle": "اختر ما يناسبك أكثر",
+      "rentTitle": "أبحث عن الإيجار",
+      "rentSub": "اعثر على منزل للإيجار",
+      "buyTitle": "أريد الشراء",
+      "buySub": "شراء عقار",
+      "landTitle": "أحتاج إلى أرض",
+      "landSub": "شراء أو استئجار قطعة",
+      "exploreTitle": "أتصفّح فقط",
+      "exploreSub": "استعراض ما هو متاح",
+      "skip": "تخطّي هذه الخطوة"
+    },
+    "location": {
+      "title": "أين تريد",
+      "titleAccent": "أن تبحث؟",
+      "subtitle": "سنعرض لك الأقرب إليك أولاً",
       "city": "المدينة",
-      "zone": "المنطقة",
-      "any": "أي"
+      "neighbourhood": "الحي",
+      "anywhere": "أي مكان",
+      "skip": "تخطّي هذه الخطوة"
     },
-    "step3": {
-      "title": "إنشاء حسابك",
-      "subtitle": "سجل للاحتفاظ بالتفضيلات والاتصال بالمضيفين. يمكنك التخطي الآن.",
-      "email": "البريد الإلكتروني",
-      "phone": "الهاتف",
-      "emailPlaceholder": "أدخل بريدك الإلكتروني",
-      "phonePlaceholder": "أدخل رقم الهاتف",
-      "terms": "أوافق على شروط الخدمة وسياسة الخصوصية",
-      "showPassword": "إظهار كلمة المرور",
-      "hidePassword": "إخفاء كلمة المرور",
-      "useAnother": "استخدام بريد إلكتروني أو هاتف آخر"
+    "account": {
+      "title": "أنشئ",
+      "titleAccent": "حسابك",
+      "subtitle": "احفظ عمليات البحث والعقارات المفضّلة",
+      "emailTab": "البريد الإلكتروني",
+      "phoneTab": "رقم الهاتف",
+      "emailPlaceholder": "name@example.com",
+      "phonePlaceholder": "2X XX XX XX",
+      "terms": "أوافق على",
+      "termsService": "شروط الخدمة",
+      "and": "و",
+      "termsPrivacy": "سياسة الخصوصية",
+      "continueWithout": "المتابعة بدون حساب",
+      "welcomeBackTitle": "أهلاً بعودتك",
+      "welcomeBackAccent": "👋",
+      "passwordPlaceholder": "كلمة المرور",
+      "signIn": "تسجيل الدخول",
+      "setupTitle": "لنُجهّز",
+      "setupAccent": "حسابك ✨",
+      "firstName": "الاسم الأول",
+      "lastName": "اسم العائلة",
+      "createPassword": "أنشئ كلمة مرور",
+      "createAccount": "إنشاء الحساب",
+      "emailLabel": "البريد الإلكتروني",
+      "phoneLabel": "الهاتف"
     },
-    "errors": {
-      "invalidEmail": "أدخل بريداً إلكترونياً صالحاً.",
-      "invalidPhone": "أدخل رقماً هاتفياً صالحاً مكوناً من 8 أرقام.",
-      "noIdentifier": "لا يوجد معرف لتسجيل الدخول. يرجى العودة.",
-      "noIdentifierSignup": "لا يوجد معرف للتسجيل. يرجى العودة.",
-      "invalidCredentials": "بيانات اعتماد غير صالحة. حاول مرة أخرى.",
-      "signupFailed": "فشل التسجيل. حاول مرة أخرى.",
-      "verifyError": "تعذر التحقق. يرجى المحاولة مرة أخرى."
+    "nav": {
+      "continue": "متابعة",
+      "back": "رجوع"
+    },
+    "alerts": {
+      "errorTitle": "خطأ",
+      "verifyFail": "تعذّر التحقق. يرجى المحاولة مرة أخرى.",
+      "wrongPasswordTitle": "كلمة مرور خاطئة",
+      "wrongPasswordBody": "حاول مرة أخرى.",
+      "signupFailedTitle": "فشل التسجيل",
+      "tryAgain": "حاول مرة أخرى."
     }
   },
   "search": {
@@ -4351,7 +4382,11 @@
       "analyzing": "أفهم طلبك…",
       "genericSearching": "أحضّر لك إجابة واضحة…",
       "genericFinalizing": "أنهي اللمسات الأخيرة…",
-      "genericAnalyzing": "أفكّر في سؤالك…"
+      "genericAnalyzing": "أفكّر في سؤالك…",
+      "onit": "جارٍ العمل…",
+      "getting": "أُحضر لك ما تحتاجه…",
+      "thinking": "أفكر في الأمر…",
+      "composing": "أصوغ إجابتك…"
     },
     "plotBoundary": "حدود القطعة",
     "plotNumber": "قطعة {{number}}",
@@ -4359,7 +4394,8 @@
       "complete": "اكتمل",
       "deepThinkingDone": "انتهت المعالجة",
       "preparing": "جاري التفكير…",
-      "stepSkipped": "تم التخطي"
+      "stepSkipped": "تم التخطي",
+      "toggleSteps": "إظهار/إخفاء خطوات التفكير"
     },
     "badgeLand": "أرض",
     "cadastreBadge": "سجل عقاري",
@@ -4397,9 +4433,29 @@
         "title": "فرص استثمارية",
         "subtitle": "التحليل · المخاطر · العائد",
         "prompt": "اعرض فرصاً استثمارية في العقارات والأراضي المتاحة حالياً. لكل خيار، قدم تحليلاً مختصراً والمخاطر العملية للتحقق منها (الملكية، الوصول، المرافق)."
+      },
+      "label": "جرّب أحد هذه",
+      "procedure": {
+        "title": "الإجراءات العقارية",
+        "subtitle": "نقل الملكية · السندات · الوثائق",
+        "prompt": "اشرح لي الإجراء الرسمي لنقل ملكية قطعة أرض في موريتانيا — الوثائق المطلوبة والرسوم والخطوات، مع ذكر المصدر."
       }
     },
-    "tapToSkip": "اضغط للعرض"
+    "tapToSkip": "اضغط للعرض",
+    "stop": "إيقاف",
+    "searchedWeb": "بحثتُ في",
+    "sourcesWord": "مصادر",
+    "referencesTitle": "المصادر",
+    "referencesHint": "بحث مسكني في هذه المصادر الحقيقية لدعم إجابته. اضغط على أي منها لفتح الصفحة الأصلية.",
+    "empty": {
+      "morning": "صباح الخير",
+      "afternoon": "نهارك سعيد",
+      "evening": "مساء الخير",
+      "headline": "بماذا يمكنني مساعدتك؟",
+      "subtitle": "منازل، أراضٍ، قيمة سوقية، وإجراءات عقارية — فقط اسأل."
+    },
+    "officialSource": "المصدر الرسمي",
+    "retry": "أعد المحاولة"
   },
   "meskenyLanding": {
     "eyebrow": "بحث عقاري بالذكاء الاصطناعي",
@@ -6112,5 +6168,11 @@
     "error": "Failed to load videos",
     "label": "Video feed",
     "loading": "Loading videos..."
+  },
+  "gptBanner": {
+    "title": "تحتاج مساعدة؟",
+    "subtitle": "ابحث عن سكن، أو احصل على مساعدة في الوثائق العقارية الرسمية.",
+    "searchHome": "ابحث عن سكن",
+    "govPapers": "وثائق رسمية"
   }
 }
