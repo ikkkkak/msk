@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["TEAMID.com.jeremypersing.apartmentsclone"],
+        "appIDs": ["GFH6U59F83.com.jeremypersing.apartmentsclone"],
         "components": [
           { "/": "/property-sale/*", "comment": "Property for sale" },
           { "/": "/property/*", "comment": "Property for rent" },
@@ -12,6 +12,6 @@
     ]
   },
   "webcredentials": {
-    "apps": ["TEAMID.com.jeremypersing.apartmentsclone"]
+    "apps": ["GFH6U59F83.com.jeremypersing.apartmentsclone"]
   }
 }
