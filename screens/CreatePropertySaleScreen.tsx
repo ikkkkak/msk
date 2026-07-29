@@ -101,6 +101,7 @@ export const CreatePropertySaleScreen = () => {
     city_id: null as number | null,
     zone_id: null as number | null,
     quartier_id: null as number | null,
+    sub_quartier_id: null as number | null,
     latitude: null as number | null,
     longitude: null as number | null,
     indoor_features: [] as string[],
@@ -152,6 +153,19 @@ export const CreatePropertySaleScreen = () => {
     setQuartierSearch,
     habitatCity,
   } = location;
+
+  const [subQuartierSearch, setSubQuartierSearch] = useState("");
+  // Children of the selected quartier (sub-quartiers / sub-sectors), if any.
+  const subQuartiers = useMemo(() => {
+    const parent = quartiers.find(
+      (q: any) => q.id === formData.quartier_id,
+    ) as any;
+    return (parent?.sub_quartiers ?? []) as {
+      id: number;
+      name?: string;
+      name_ar?: string;
+    }[];
+  }, [quartiers, formData.quartier_id]);
 
   useEffect(() => {
     if (!defaultCountry?.id || formData.country_id) return;
@@ -442,8 +456,18 @@ export const CreatePropertySaleScreen = () => {
         return Number.isFinite(n) ? n : def;
       };
       const cityName = selectedCity?.name || (formData as any).city_name || "";
+      // Build "Quartier › Sub-quartier, Zone, City" so the finer selection shows.
+      const selQuartier = quartiers.find((q) => q.id === formData.quartier_id);
+      const selSub = subQuartiers.find((s) => s.id === formData.sub_quartier_id);
+      const quartierPart = selQuartier
+        ? selSub
+          ? `${locationLabel(selQuartier)} › ${locationLabel(selSub)}`
+          : locationLabel(selQuartier)
+        : "";
       const addressStr =
-        [selectedZone?.name, selectedCity?.name].filter(Boolean).join(", ") ||
+        [quartierPart, selectedZone?.name, selectedCity?.name]
+          .filter(Boolean)
+          .join(", ") ||
         cityName ||
         "Address";
 
@@ -481,6 +505,12 @@ export const CreatePropertySaleScreen = () => {
           city_id: formData.city_id || null,
           zone_id: formData.zone_id || null,
           quartier_id: formData.quartier_id || null,
+          // Only send a sub that actually belongs to the selected quartier.
+          sub_quartier_id: subQuartiers.some(
+            (s) => s.id === formData.sub_quartier_id,
+          )
+            ? formData.sub_quartier_id
+            : null,
           latitude: safeNum(formData.latitude, 18.0463),
           longitude: safeNum(formData.longitude, -15.9654),
           indoor_features: formData.indoor_features || [],
@@ -1178,7 +1208,11 @@ export const CreatePropertySaleScreen = () => {
                     selectedId={formData.quartier_id}
                     search={quartierSearch}
                     onSearchChange={setQuartierSearch}
-                    onSelect={(item) => handleInputChange("quartier_id", item.id)}
+                    onSelect={(item) => {
+                      handleInputChange("quartier_id", item.id);
+                      handleInputChange("sub_quartier_id", null);
+                      setSubQuartierSearch("");
+                    }}
                     label={locationLabel}
                     loading={quartiersLoading}
                     nested
@@ -1191,9 +1225,45 @@ export const CreatePropertySaleScreen = () => {
                         {},
                       ),
                       selected: !formData.quartier_id,
-                      onPress: () => handleInputChange("quartier_id", null),
+                      onPress: () => {
+                        handleInputChange("quartier_id", null);
+                        handleInputChange("sub_quartier_id", null);
+                        setSubQuartierSearch("");
+                      },
                     }}
                   />
+
+                  {/* Optional sub-quartier / sub-sector */}
+                  {formData.quartier_id && subQuartiers.length > 0 && (
+                    <View style={{ marginTop: 14 }}>
+                      <Text style={styles.subQuartierLabel}>
+                        {habitatCity
+                          ? tr(
+                              "listing.sale.steps.zone.subSector",
+                              "Sub-sector (optional)",
+                              {},
+                            )
+                          : tr(
+                              "listing.sale.steps.zone.subQuartier",
+                              "Sub-quartier (optional)",
+                              {},
+                            )}
+                      </Text>
+                      <LocationPickerList
+                        items={subQuartiers as any}
+                        selectedId={formData.sub_quartier_id}
+                        search={subQuartierSearch}
+                        onSearchChange={setSubQuartierSearch}
+                        onSelect={(item) =>
+                          handleInputChange("sub_quartier_id", item.id)
+                        }
+                        label={locationLabel}
+                        loading={false}
+                        nested
+                        showHabitatBadge={habitatCity}
+                      />
+                    </View>
+                  )}
                 </View>
               ) : null}
             </>
@@ -2157,6 +2227,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 10,
     backgroundColor: "#FFFFFF",
+  },
+  subQuartierLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#9CA3AF",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+    marginBottom: 8,
+    marginLeft: 4,
   },
   listOptionActive: {
     borderColor: "#222",

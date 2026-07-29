@@ -4666,6 +4666,8 @@
           "cadastreLinked": "Linked to cadastre",
           "searchPlaceholder": "Search quartiers / sectors…",
           "selectZoneFirst": "Please select a zone first",
+          "subQuartier": "Sub-quartier (optional)",
+          "subSector": "Sub-sector (optional)",
           "subtitle": "Be more specific about the location",
           "title": "Which quartier?"
         },
@@ -4984,6 +4986,8 @@
           "quartierLabel": "Quartier (optional)",
           "selectCityFirst": "Please select a city first",
           "skipNoQuartier": "Skip - No specific quartier",
+          "subQuartier": "Sub-quartier (optional)",
+          "subSector": "Sub-sector (optional)",
           "skipNoZone": "Skip - No specific zone",
           "subtitle": "Optional - helps narrow down location",
           "title": "Which zone?"

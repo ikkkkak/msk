@@ -35,6 +35,7 @@ export type PropertySaleFormPayload = {
   city_id: number | null;
   zone_id: number | null;
   quartier_id: number | null;
+  sub_quartier_id?: number | null;
   latitude: number;
   longitude: number;
   indoor_features: string[];

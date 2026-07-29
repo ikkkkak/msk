@@ -4754,6 +4754,8 @@
           "quartierLabel": "Quartier (facultatif)",
           "selectCityFirst": "Veuillez d'abord sélectionner une ville",
           "skipNoQuartier": "Passer — pas de quartier précis",
+          "subQuartier": "Sous-quartier (facultatif)",
+          "subSector": "Sous-secteur (facultatif)",
           "skipNoZone": "Passer — pas de zone précise",
           "subtitle": "Facultatif — aide à affiner la localisation",
           "title": "Quelle zone ?"
@@ -4927,6 +4929,8 @@
           "cadastreLinked": "Relié au cadastre",
           "searchPlaceholder": "Rechercher quartiers / secteurs…",
           "selectZoneFirst": "Veuillez d'abord sélectionner une zone",
+          "subQuartier": "Sous-quartier (facultatif)",
+          "subSector": "Sous-secteur (facultatif)",
           "subtitle": "Précisez davantage l'emplacement",
           "title": "Quel quartier ?"
         },

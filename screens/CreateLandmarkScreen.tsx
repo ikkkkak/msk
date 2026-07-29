@@ -170,6 +170,12 @@ export const CreateLandmarkScreen: React.FC = () => {
   const [selectedQuartierId, setSelectedQuartierId] = useState<
     number | undefined
   >(undefined);
+  // Optional finer sub-quartier / sub-sector. quartier_id stays the cadastre
+  // sector (drives plot verification); the sub is stored separately.
+  const [selectedSubQuartierId, setSelectedSubQuartierId] = useState<
+    number | undefined
+  >(undefined);
+  const [subQuartierSearch, setSubQuartierSearch] = useState("");
 
   const [areaUnit, setAreaUnit] = useState("m²");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -204,10 +210,12 @@ export const CreateLandmarkScreen: React.FC = () => {
     setSelectedCityId(item.id);
     setSelectedZoneId(undefined);
     setSelectedQuartierId(undefined);
+    setSelectedSubQuartierId(undefined);
     setZoning("");
     setDistrict("");
     setRegion(label);
     resetAllSearch();
+    setSubQuartierSearch("");
     setIsZoneDropdownOpen(true);
     setIsQuartierDropdownOpen(false);
   };
@@ -216,9 +224,11 @@ export const CreateLandmarkScreen: React.FC = () => {
     const label = locationLabel(item);
     setSelectedZoneId(item.id);
     setSelectedQuartierId(undefined);
+    setSelectedSubQuartierId(undefined);
     setZoning(label);
     setDistrict("");
     setQuartierSearch("");
+    setSubQuartierSearch("");
     setIsZoneDropdownOpen(false);
     setIsQuartierDropdownOpen(true);
   };
@@ -226,7 +236,32 @@ export const CreateLandmarkScreen: React.FC = () => {
   const onSelectQuartier = (item: { id: number; name?: string; name_ar?: string }) => {
     const label = locationLabel(item);
     setSelectedQuartierId(item.id);
+    setSelectedSubQuartierId(undefined);
+    setSubQuartierSearch("");
     setDistrict(label);
+  };
+
+  // Selected parent quartier's children (sub-quartiers / sub-sectors), if any.
+  const subQuartiers = React.useMemo(() => {
+    const parent = quartiers.find((q: any) => q.id === selectedQuartierId) as any;
+    return (parent?.sub_quartiers ?? []) as {
+      id: number;
+      name?: string;
+      name_ar?: string;
+    }[];
+  }, [quartiers, selectedQuartierId]);
+
+  const onSelectSubQuartier = (item: {
+    id: number;
+    name?: string;
+    name_ar?: string;
+  }) => {
+    const parent = quartiers.find((q: any) => q.id === selectedQuartierId);
+    const parentLabel = parent ? locationLabel(parent) : "";
+    const subLabel = locationLabel(item);
+    setSelectedSubQuartierId(item.id);
+    // Show "Parent › Sub" as the human-readable location.
+    setDistrict(parentLabel ? `${parentLabel} › ${subLabel}` : subLabel);
   };
 
   const PAPER_TYPE_OPTIONS = [
@@ -594,6 +629,9 @@ export const CreateLandmarkScreen: React.FC = () => {
         city_id: selectedCityId!,
         zone_id: selectedZoneId!,
         quartier_id: selectedQuartierId!,
+        ...(selectedSubQuartierId
+          ? { sub_quartier_id: selectedSubQuartierId }
+          : {}),
         zoning: zoning,
         lots: lots.trim().length ? parseInt(lots, 10) : undefined,
         district: district.trim(),
@@ -1172,6 +1210,38 @@ export const CreateLandmarkScreen: React.FC = () => {
                 listMaxHeight={quartierListMaxHeight}
                 showHabitatBadge={habitatCity}
               />
+
+              {/* Optional sub-quartier / sub-sector, shown only when the
+                  selected quartier has children. */}
+              {selectedQuartierId && subQuartiers.length > 0 && (
+                <View style={{ marginTop: 14 }}>
+                  <Text style={styles.subQuartierLabel}>
+                    {habitatCity
+                      ? tr(
+                          "listing.landmark.steps.quartier.subSector",
+                          "Sub-sector (optional)",
+                          {},
+                        )
+                      : tr(
+                          "listing.landmark.steps.quartier.subQuartier",
+                          "Sub-quartier (optional)",
+                          {},
+                        )}
+                  </Text>
+                  <LocationPickerList
+                    items={subQuartiers as any}
+                    selectedId={selectedSubQuartierId}
+                    search={subQuartierSearch}
+                    onSearchChange={setSubQuartierSearch}
+                    onSelect={(item) => onSelectSubQuartier(item)}
+                    label={locationLabel}
+                    loading={false}
+                    nested
+                    listMaxHeight={quartierListMaxHeight}
+                    showHabitatBadge={habitatCity}
+                  />
+                </View>
+              )}
             </>
           )}
         </View>
@@ -3595,6 +3665,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#222222",
+  },
+  subQuartierLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#9CA3AF",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+    marginBottom: 8,
+    marginLeft: 4,
   },
   chipsWrap: {
     flexDirection: "row",

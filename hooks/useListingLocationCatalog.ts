@@ -46,6 +46,10 @@ export type LocationQuartier = {
 
   habitat_sector_id?: number | null;
 
+  parent_quartier_id?: number | null;
+
+  sub_quartiers?: LocationQuartier[];
+
 };
 
 
