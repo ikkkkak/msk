@@ -53,8 +53,8 @@ const SUB_SECTOR_ACCENT = theme["color-temporary-primary"];
 
 type DistrictFallback = { name: string; coordinates: LatLng[] };
 
-const PLOT_SELECTED_STROKE = "#FF2D8B";
-const PLOT_SELECTED_FILL = "rgba(255, 45, 139, 0.38)";
+const PLOT_SELECTED_STROKE = "#8A3D14";
+const PLOT_SELECTED_FILL = "rgba(138, 61, 20, 0.30)";
 
 export type HabitatMapLayersProps = {
   plans: HabitatPlan[];
@@ -686,13 +686,14 @@ const styles = StyleSheet.create({
     borderColor: "rgba(0, 0, 0, 0.15)",
     minWidth: 28,
   },
+  // One consistent brand family (terracotta) — no red/pink/maroon clash.
   plotLabelWrapSelected: {
-    backgroundColor: "#FF2D8B",
-    borderColor: "#FF2D8B",
+    backgroundColor: "#8A3D14", // deep terracotta = the standout state
+    borderColor: "#8A3D14",
   },
   plotLabelWrapForSale: {
-    backgroundColor: "#EF4444",
-    borderColor: "#EF4444",
+    backgroundColor: "#D16024", // brand terracotta = available
+    borderColor: "#D16024",
   },
   plotNumber: {
     fontSize: 8,

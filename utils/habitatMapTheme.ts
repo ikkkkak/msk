@@ -43,10 +43,11 @@ export const HABITAT_NEUTRAL = {
   labelMuted: "#4B5563",
 } as const;
 
-/** Distinct highlight for plots that are actively for sale (landmarks). */
+/** For-sale plots — brand terracotta (same warm family as the neutral amber,
+ *  no red/pink clash). */
 export const HABITAT_FOR_SALE = {
-  plotStroke: "#DC2626",
-  plotFill: "rgba(239, 68, 68, 0.18)",
+  plotStroke: "#D16024",
+  plotFill: "rgba(209, 96, 36, 0.16)",
 } as const;
 
 export function habitatPlanColor(plan: HabitatPlan): string {

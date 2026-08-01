@@ -1129,19 +1129,20 @@ const CARD_HEIGHT = 76;
 const THUMB_SIZE = CARD_HEIGHT; // square thumbnail = card height
 
 const adapterStyles = StyleSheet.create({
-  // ── Outer wrapper (positions dismiss button above card) ───────────────────
+  // ── Outer wrapper — positioning context so the dismiss button anchors to
+  //    the card (not a random ancestor). ─────────────────────────────────────
   cardWrapper: {
-    // no extra styling — let cardContainer in BaseMap handle position
+    position: "relative",
   },
 
-  // ── Dismiss button — small pill above card, top-left ─────────────────────
+  // ── Dismiss button — small circle pinned just above the card's top-right ──
   dismissBtn: {
     position: "absolute",
-    top: -40,
-    left: 0,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    top: -44,
+    right: 6,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: "#FFF",
     alignItems: "center",
     justifyContent: "center",
