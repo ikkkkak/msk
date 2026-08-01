@@ -1293,21 +1293,20 @@ export function useHabitatCadastre() {
       void focusMapOnSelectedPlot(map, merged, region).catch(() => undefined);
 
       void (async () => {
-        if (sectorId && plotNumber) {
+        // Plot numbers are NOT unique — the same number repeats across sectors
+        // AND sub-sectors. If the tapped feature already carries its own unique
+        // id, TRUST IT: a plot-number lookup would resolve by number and can
+        // return a different same-numbered plot. Only look up by number when
+        // the tapped feature has no id (a bare stub).
+        const tappedId = plot.id != null && plot.id > 0 ? plot.id : null;
+        if (tappedId) {
+          tapPerf.mark("lookup");
+        } else if (sectorId && plotNumber) {
           try {
-            const { plot: authoritative, meta } =
+            const { plot: authoritative } =
               await habitatApi.lookupPlotInSector(sectorId, plotNumber);
             tapPerf.mark("lookup");
             if (authoritative?.id) {
-              if (plot.id != null && authoritative.id !== plot.id) {
-                console.warn(CADASTRE_LOG, "plot id mismatch — using sector lookup", {
-                  map_plot_id: plot.id,
-                  authoritative_plot_id: authoritative.id,
-                  sector_id: sectorId,
-                  plot_number: plotNumber,
-                  match_kind: meta?.match_kind,
-                });
-              }
               detailPlotId = authoritative.id;
               merged = enrichPlotFromGeometryCache({
                 ...merged,
