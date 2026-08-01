@@ -2085,6 +2085,19 @@
     "directionsBody": "Our app provides precise guidance even off paved roads; we'll guide you to a safe walking distance to reach the land boundaries. Caution advised when walking off-road.",
     "cta": "Contact for Details"
   },
+  "drawArea": {
+    "hint": {
+      "start": "Drag to draw your area",
+      "keepDrawing": "Keep drawing…",
+      "ready": "Tap ✓ to apply"
+    },
+    "invalid": {
+      "selfIntersecting": "The outline crosses itself — redraw a simple shape",
+      "tooSmall": "Area too small — draw a larger region",
+      "tooLarge": "Area too large — draw a smaller region",
+      "tooFew": "Draw at least a triangle"
+    }
+  },
   "guidance": {
     "title": "Guidance",
     "start": "Start Guidance",

@@ -2086,6 +2086,19 @@
     "directionsBody": "Notre application fournit une navigation précise même hors routes pavées ; nous vous guiderons pour la distance de marche sûre jusqu'aux frontières du terrain. Nous recommandons la prudence lors de la marche hors routes.",
     "cta": "Contactez pour plus de détails"
   },
+  "drawArea": {
+    "hint": {
+      "start": "Faites glisser pour dessiner votre zone",
+      "keepDrawing": "Continuez à dessiner…",
+      "ready": "Touchez ✓ pour appliquer"
+    },
+    "invalid": {
+      "selfIntersecting": "Le contour se croise — redessinez une forme simple",
+      "tooSmall": "Zone trop petite — dessinez une plus grande",
+      "tooLarge": "Zone trop grande — dessinez une plus petite",
+      "tooFew": "Dessinez au moins un triangle"
+    }
+  },
   "guidance": {
     "title": "Navigation",
     "start": "Commencer la navigation",

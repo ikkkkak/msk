@@ -7,35 +7,43 @@
  * - Clean, professional UI
  */
 
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import {
   View,
   StyleSheet,
   Platform,
   PanResponder,
-  Dimensions,
   TouchableOpacity,
   Text,
 } from 'react-native';
-import MapView, { Region, Polygon, Polyline, Marker } from 'react-native-maps';
+import MapView, { Region, Polygon, Polyline } from 'react-native-maps';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import { useTranslation } from 'react-i18next';
 import { theme } from '../theme';
+import {
+  simplifyPath,
+  validatePolygon,
+  polygonAreaM2,
+  type LatLng,
+} from '../utils/geoPolygon';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+/** Human-readable area: "820 m²" or "1.4 ha". */
+function formatArea(m2: number): string {
+  if (m2 >= 10000) return `${(m2 / 10000).toFixed(2)} ha`;
+  return `${Math.round(m2)} m²`;
+}
+
 
 interface FreehandDrawingMapProps {
   mapRef: React.MutableRefObject<MapView | null>;
   initialRegion?: Region;
   isDrawing: boolean;
   onDrawingChange: (isDrawing: boolean) => void;
-  onApplyPolygon: (polygon: { latitude: number; longitude: number }[]) => void;
+  onApplyPolygon: (
+    polygon: LatLng[],
+    meta?: { areaM2: number; centroid: LatLng },
+  ) => void;
   mapType?: 'standard' | 'satellite';
   onMapTypeChange?: (type: 'standard' | 'satellite') => void;
 }
@@ -49,158 +57,163 @@ export const FreehandDrawingMap: React.FC<FreehandDrawingMapProps> = ({
   mapType = 'standard',
   onMapTypeChange,
 }) => {
-  const [drawingPath, setDrawingPath] = useState<{ latitude: number; longitude: number }[]>([]);
+  const { t } = useTranslation();
+  const [drawingPath, setDrawingPath] = useState<LatLng[]>([]);
   const [isDrawingActive, setIsDrawingActive] = useState(false);
-  const panResponderRef = useRef<PanResponder | null>(null);
 
-  // Convert screen coordinates to map coordinates
-  const screenToMapCoordinates = useCallback(
-    async (screenX: number, screenY: number) => {
-      if (!mapRef.current) return null;
-      try {
-        const coordinate = await mapRef.current.coordinateForPoint({
-          x: screenX,
-          y: screenY,
-        });
-        return coordinate;
-      } catch (error) {
-        return null;
-      }
+  // Refs mirror state so the ONE PanResponder (built once) always reads the
+  // current values. The previous version recreated the responder on every
+  // render and read it via `.current` mid-render — a race that dropped the
+  // first touches and ran stale closures.
+  const isDrawingRef = useRef(isDrawing);
+  isDrawingRef.current = isDrawing;
+  const isActiveRef = useRef(false);
+  const pathRef = useRef<LatLng[]>([]);
+
+  const setPath = useCallback(
+    (next: LatLng[] | ((prev: LatLng[]) => LatLng[])) => {
+      setDrawingPath((prev) => {
+        const value = typeof next === 'function' ? (next as any)(prev) : next;
+        pathRef.current = value;
+        return value;
+      });
     },
-    [mapRef]
+    [],
   );
 
-  // Create PanResponder for freehand drawing
-  useEffect(() => {
-    panResponderRef.current = PanResponder.create({
-      onStartShouldSetPanResponder: () => isDrawing && isDrawingActive,
-      onMoveShouldSetPanResponder: () => isDrawing && isDrawingActive,
-      onPanResponderGrant: async (evt) => {
-        if (!isDrawing) return;
-        setIsDrawingActive(true);
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        const coordinate = await screenToMapCoordinates(evt.nativeEvent.locationX, evt.nativeEvent.locationY);
-        if (coordinate) {
-          setDrawingPath([coordinate]);
-        }
-      },
-      onPanResponderMove: async (evt) => {
-        if (!isDrawing || !isDrawingActive) return;
-        const coordinate = await screenToMapCoordinates(evt.nativeEvent.locationX, evt.nativeEvent.locationY);
-        if (coordinate) {
-          setDrawingPath((prev) => {
-            // Only add if distance is significant (reduce noise)
-            if (prev.length === 0) return [coordinate];
-            const last = prev[prev.length - 1];
-            const distance = Math.sqrt(
-              Math.pow(coordinate.latitude - last.latitude, 2) +
-              Math.pow(coordinate.longitude - last.longitude, 2)
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => isDrawingRef.current,
+        onMoveShouldSetPanResponder: () => isDrawingRef.current,
+        onPanResponderGrant: async (evt) => {
+          if (!isDrawingRef.current || !mapRef.current) return;
+          isActiveRef.current = true;
+          setIsDrawingActive(true);
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          const { locationX, locationY } = evt.nativeEvent;
+          try {
+            const c = await mapRef.current.coordinateForPoint({
+              x: locationX,
+              y: locationY,
+            });
+            if (c && isActiveRef.current) setPath([c]);
+          } catch {
+            /* off-map point */
+          }
+        },
+        onPanResponderMove: async (evt) => {
+          if (!isDrawingRef.current || !isActiveRef.current || !mapRef.current)
+            return;
+          const { locationX, locationY } = evt.nativeEvent;
+          let c: LatLng | null = null;
+          try {
+            c = await mapRef.current.coordinateForPoint({
+              x: locationX,
+              y: locationY,
+            });
+          } catch {
+            return;
+          }
+          if (!c || !isActiveRef.current) return;
+          const prev = pathRef.current;
+          if (prev.length === 0) {
+            setPath([c]);
+            return;
+          }
+          const last = prev[prev.length - 1];
+          const dLat = c.latitude - last.latitude;
+          const dLng = c.longitude - last.longitude;
+          // ~>10 m before we record a new point (noise floor).
+          if (dLat * dLat + dLng * dLng > 1e-8) {
+            setPath((p) => [...p, c as LatLng]);
+          }
+        },
+        onPanResponderRelease: () => {
+          isActiveRef.current = false;
+          setIsDrawingActive(false);
+          if (pathRef.current.length > 2) {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
+              () => {},
             );
-            // Add point if moved at least 0.0001 degrees (roughly 10 meters)
-            if (distance > 0.0001) {
-              return [...prev, coordinate];
-            }
-            return prev;
-          });
-        }
-      },
-      onPanResponderRelease: () => {
-        setIsDrawingActive(false);
-        if (drawingPath.length > 0) {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-        }
-      },
-    });
-  }, [isDrawing, isDrawingActive, screenToMapCoordinates, drawingPath.length]);
+          }
+        },
+        onPanResponderTerminate: () => {
+          isActiveRef.current = false;
+          setIsDrawingActive(false);
+        },
+      }),
+    [mapRef, setPath],
+  );
 
-  // Simplify path to reduce points while maintaining shape
-  const simplifyPath = useCallback((path: { latitude: number; longitude: number }[]) => {
-    if (path.length <= 3) return path;
-    
-    // Douglas-Peucker algorithm simplified
-    const tolerance = 0.00005; // ~5 meters
-    const simplified: { latitude: number; longitude: number }[] = [path[0]];
-    
-    for (let i = 1; i < path.length - 1; i++) {
-      const prev = path[i - 1];
-      const curr = path[i];
-      const next = path[i + 1];
-      
-      // Calculate distance from current point to line between prev and next
-      const dx = next.longitude - prev.longitude;
-      const dy = next.latitude - prev.latitude;
-      const length = Math.sqrt(dx * dx + dy * dy);
-      
-      if (length > 0) {
-        const t = ((curr.longitude - prev.longitude) * dx + (curr.latitude - prev.latitude) * dy) / (length * length);
-        const projX = prev.longitude + t * dx;
-        const projY = prev.latitude + t * dy;
-        const dist = Math.sqrt(
-          Math.pow(curr.longitude - projX, 2) + Math.pow(curr.latitude - projY, 2)
-        );
-        
-        if (dist > tolerance) {
-          simplified.push(curr);
-        }
-      } else {
-        simplified.push(curr);
-      }
-    }
-    
-    simplified.push(path[path.length - 1]);
-    return simplified;
-  }, []);
-
-  // Close the path (connect last point to first)
-  const closedPath = useCallback(() => {
+  // Simplified, closed ring for rendering (memoised — no per-frame rebuild).
+  const closedPath = useMemo(() => {
     if (drawingPath.length < 3) return drawingPath;
-    const simplified = simplifyPath(drawingPath);
-    return [...simplified, simplified[0]]; // Close the loop
-  }, [drawingPath, simplifyPath]);
+    const simplified = simplifyPath(drawingPath, 6);
+    return [...simplified, simplified[0]];
+  }, [drawingPath]);
+
+  const liveAreaM2 = useMemo(
+    () => (drawingPath.length >= 3 ? polygonAreaM2(drawingPath) : 0),
+    [drawingPath],
+  );
+
+  const [invalidReason, setInvalidReason] = useState<string | null>(null);
 
   const handleStartDrawing = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setDrawingPath([]);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setPath([]);
+    setInvalidReason(null);
     setIsDrawingActive(false);
     onDrawingChange(true);
-  }, [onDrawingChange]);
+  }, [onDrawingChange, setPath]);
 
   const handleStopDrawing = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setIsDrawingActive(false);
     onDrawingChange(false);
   }, [onDrawingChange]);
 
   const handleClear = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setDrawingPath([]);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setPath([]);
+    setInvalidReason(null);
     setIsDrawingActive(false);
-  }, []);
+  }, [setPath]);
 
   const handleUndo = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setDrawingPath((prev) => prev.slice(0, -1));
-  }, []);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setPath((prev) => prev.slice(0, -1));
+    setInvalidReason(null);
+  }, [setPath]);
 
   const handleApply = useCallback(() => {
-    if (drawingPath.length < 3) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    const simplified = simplifyPath(drawingPath, 6);
+    const v = validatePolygon(simplified);
+    if (!v.valid) {
+      // Block invalid areas — never apply a self-crossing or accidental shape.
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+        () => {},
+      );
+      setInvalidReason(v.reason ?? 'too_few_points');
       return;
     }
-    const simplified = simplifyPath(drawingPath);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onApplyPolygon(simplified);
-    setDrawingPath([]);
+    setInvalidReason(null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+      () => {},
+    );
+    onApplyPolygon(simplified, { areaM2: v.areaM2, centroid: v.centroid });
+    setPath([]);
     setIsDrawingActive(false);
     onDrawingChange(false);
-  }, [drawingPath, simplifyPath, onApplyPolygon, onDrawingChange]);
+  }, [drawingPath, onApplyPolygon, onDrawingChange, setPath]);
 
   const handleToggleMapType = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     onMapTypeChange?.(mapType === 'standard' ? 'satellite' : 'standard');
   }, [mapType, onMapTypeChange]);
 
-  const path = closedPath();
+  const path = closedPath;
   const canApply = drawingPath.length >= 3;
 
   return (
@@ -217,7 +230,7 @@ export const FreehandDrawingMap: React.FC<FreehandDrawingMapProps> = ({
         showsCompass={false}
         showsScale={false}
         toolbarEnabled={false}
-        {...(panResponderRef.current?.panHandlers || {})}
+        {...panResponder.panHandlers}
       >
         {/* Drawing Path */}
         {path.length >= 2 && (
@@ -303,15 +316,31 @@ export const FreehandDrawingMap: React.FC<FreehandDrawingMapProps> = ({
         )}
       </View>
 
-      {/* Drawing Hint */}
+      {/* Drawing Hint — live area + explainable validation verdict */}
       {isDrawing && (
-        <View style={styles.hintContainer}>
+        <View
+          style={[
+            styles.hintContainer,
+            invalidReason ? styles.hintContainerError : null,
+          ]}
+        >
           <Text style={styles.hintText}>
-            {drawingPath.length === 0
-              ? 'Drag to draw your area'
+            {invalidReason
+              ? invalidReason === 'self_intersecting'
+                ? t(
+                    'drawArea.invalid.selfIntersecting',
+                    'The outline crosses itself — redraw a simple shape',
+                  )
+                : invalidReason === 'too_small'
+                ? t('drawArea.invalid.tooSmall', 'Area too small — draw a larger region')
+                : invalidReason === 'too_large'
+                ? t('drawArea.invalid.tooLarge', 'Area too large — draw a smaller region')
+                : t('drawArea.invalid.tooFew', 'Draw at least a triangle')
+              : drawingPath.length === 0
+              ? t('drawArea.hint.start', 'Drag to draw your area')
               : drawingPath.length < 3
-              ? `Keep drawing... (${drawingPath.length} points)`
-              : 'Tap Apply when done'}
+              ? t('drawArea.hint.keepDrawing', 'Keep drawing…')
+              : `${t('drawArea.hint.ready', 'Tap ✓ to apply')} · ${formatArea(liveAreaM2)}`}
           </Text>
         </View>
       )}
@@ -366,6 +395,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 20,
     alignItems: 'center',
+  },
+  hintContainerError: {
+    backgroundColor: 'rgba(185, 28, 28, 0.92)',
   },
   hintText: {
     color: '#FFFFFF',
