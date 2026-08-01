@@ -27,6 +27,7 @@ import { theme } from "../theme";
 import { AddWithAiFlow } from "../components/listing-ai/AddWithAiFlow";
 import { ListingStartMethodPicker } from "../components/listing-ai/ListingStartMethodPicker";
 import { applyLandListingDraft } from "../utils/listingAiApply";
+import { orderRingByAngle, validatePolygon } from "../utils/geoPolygon";
 import type { ListingAiDraft } from "../types/listingAi";
 import { habitatApi } from "../services/habitatApi";
 import type { HabitatPlot } from "../types/habitat";
@@ -308,10 +309,21 @@ export const CreateLandmarkScreen: React.FC = () => {
 
   const handleMapPress = (event: any) => {
     const { latitude, longitude } = event.nativeEvent.coordinate;
-    if (points.length < 4) {
-      setPoints([...points, { latitude, longitude }]);
-    }
+    setPoints((prev) => {
+      if (prev.length >= 4) return prev;
+      const next = [...prev, { latitude, longitude }];
+      // Once all four corners are down, order them counter-clockwise around
+      // their centroid so the plot is always a simple (non-bowtie) shape,
+      // no matter what order the user tapped the corners.
+      return next.length === 4 ? orderRingByAngle(next) : next;
+    });
   };
+
+  // Live geometry verdict for the drawn plot (area + validity), memoised.
+  const plotGeometry = React.useMemo(
+    () => (points.length >= 3 ? validatePolygon(points) : null),
+    [points],
+  );
 
   const handleMapRegionChange = (region: any) => {
     setMapCenter({
@@ -583,7 +595,30 @@ export const CreateLandmarkScreen: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const coordinates = points.length === 4 ? points : [];
+      // Order + validate the drawn quad before it leaves the device. A
+      // self-intersecting or degenerate plot must never be published.
+      const coordinates = points.length === 4 ? orderRingByAngle(points) : [];
+      if (highlightLocation && coordinates.length === 4) {
+        const v = validatePolygon(coordinates);
+        if (!v.valid) {
+          setIsSubmitting(false);
+          Alert.alert(
+            tr("listing.landmark.alerts.error", "Error", {}),
+            v.reason === "self_intersecting"
+              ? tr(
+                  "listing.landmark.alerts.plotSelfIntersecting",
+                  "The plot outline crosses itself. Re-draw the four corners.",
+                  {},
+                )
+              : tr(
+                  "listing.landmark.alerts.plotTooSmall",
+                  "The drawn plot is too small. Re-draw the four corners.",
+                  {},
+                ),
+          );
+          return;
+        }
+      }
       const [p1, p2, p3, p4] = coordinates;
 
       let uploadedVideoUrl: string | null = null;
@@ -2341,11 +2376,21 @@ export const CreateLandmarkScreen: React.FC = () => {
               </Text>
               <Text style={styles.reviewValue}>
                 {points.length === 4
-                  ? tr(
-                      "listing.landmark.steps.review.mapDone",
-                      "Location marked on map",
-                      {},
-                    )
+                  ? plotGeometry && plotGeometry.valid
+                    ? `${tr(
+                        "listing.landmark.steps.review.mapDone",
+                        "Location marked on map",
+                        {},
+                      )} · ${
+                        plotGeometry.areaM2 >= 10000
+                          ? `${(plotGeometry.areaM2 / 10000).toFixed(2)} ha`
+                          : `${Math.round(plotGeometry.areaM2)} m²`
+                      }`
+                    : tr(
+                        "listing.landmark.steps.review.mapInvalid",
+                        "Plot outline invalid — re-draw the corners",
+                        {},
+                      )
                   : tr(
                       "listing.landmark.steps.review.mapNotMarked",
                       "Not marked",
