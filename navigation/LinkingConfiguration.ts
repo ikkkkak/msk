@@ -34,15 +34,16 @@ const linking: LinkingOptions<RootStackParamList> = {
       MessageProperty: { path: "messageproperty/:propertyID" },
       PropertyDetails: {
         path: "property/:propertyID",
-        parse: { propertyID: Number },
+        // Accept slugged links like /property/56-villa-name (parse leading id).
+        parse: { propertyID: (v: string) => parseInt(v, 10) },
       },
       PropertySaleDetails: {
         path: "property-sale/:propertyId",
-        parse: { propertyId: Number },
+        parse: { propertyId: (v: string) => parseInt(v, 10) },
       },
       LandmarkDetails: {
         path: "land/:landmarkId",
-        parse: { landmarkId: Number },
+        parse: { landmarkId: (v: string) => parseInt(v, 10) },
       },
       ListingGuide: {
         path: "listing/:propertySaleId/guide/:commentId",

@@ -3,6 +3,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import {
   MESKENY_WEB_ORIGIN,
   buildPropertySaleDeepLink,
+  slugifyTitle,
 } from "./propertySaleShare";
 
 /**
@@ -15,24 +16,36 @@ import {
  */
 export type ListingKind = "sale" | "rent" | "land";
 
-export function buildRentalDeepLink(id: number): string {
-  return `${MESKENY_WEB_ORIGIN}/property/${id}`;
+function withSlug(base: string, id: number, title?: string | null): string {
+  const slug = slugifyTitle(title);
+  return `${base}/${slug ? `${id}-${slug}` : id}`;
 }
 
-export function buildLandmarkDeepLink(id: number): string {
-  return `${MESKENY_WEB_ORIGIN}/land/${id}`;
+export function buildRentalDeepLink(id: number, title?: string | null): string {
+  return withSlug(`${MESKENY_WEB_ORIGIN}/property`, id, title);
 }
 
-/** meskeny.com share link for any listing kind. */
-export function buildListingDeepLink(kind: ListingKind, id: number): string {
+export function buildLandmarkDeepLink(
+  id: number,
+  title?: string | null,
+): string {
+  return withSlug(`${MESKENY_WEB_ORIGIN}/land`, id, title);
+}
+
+/** meskeny.com share link for any listing kind (slugged when a title is given). */
+export function buildListingDeepLink(
+  kind: ListingKind,
+  id: number,
+  title?: string | null,
+): string {
   switch (kind) {
     case "sale":
-      return buildPropertySaleDeepLink(id);
+      return buildPropertySaleDeepLink(id, title);
     case "land":
-      return buildLandmarkDeepLink(id);
+      return buildLandmarkDeepLink(id, title);
     case "rent":
     default:
-      return buildRentalDeepLink(id);
+      return buildRentalDeepLink(id, title);
   }
 }
 
@@ -43,7 +56,7 @@ export function buildListingShareCaption(args: {
   title?: string | null;
   greeting?: string | null;
 }): string {
-  const link = buildListingDeepLink(args.kind, args.id);
+  const link = buildListingDeepLink(args.kind, args.id, args.title);
   const parts: string[] = [];
   const greeting = args.greeting?.trim();
   const title = args.title?.trim();

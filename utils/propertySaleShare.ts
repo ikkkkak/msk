@@ -33,14 +33,32 @@ export type PropertySaleSharePayload = {
   images?: string[];
 };
 
-export function buildPropertySaleDeepLink(propertyId: number): string {
-  return `${MESKENY_WEB_ORIGIN}/property-sale/${propertyId}`;
+/** URL-safe slug from a title (kept short) so links read professionally,
+ *  e.g. /property-sale/56-villa-tevragh-zeina instead of a bare /56. */
+export function slugifyTitle(title?: string | null): string {
+  if (!title) return "";
+  return String(title)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "") // strip accents
+    .replace(/[^a-z0-9؀-ۿ]+/g, "-") // keep latin + arabic
+    .replace(/(^-|-$)+/g, "")
+    .slice(0, 60);
+}
+
+export function buildPropertySaleDeepLink(
+  propertyId: number,
+  title?: string | null,
+): string {
+  const slug = slugifyTitle(title);
+  const tail = slug ? `${propertyId}-${slug}` : `${propertyId}`;
+  return `${MESKENY_WEB_ORIGIN}/property-sale/${tail}`;
 }
 
 export function buildPropertySaleShareCaption(
   property: Pick<PropertySaleSharePayload, "id" | "title">,
 ): string {
-  const link = buildPropertySaleDeepLink(property.id);
+  const link = buildPropertySaleDeepLink(property.id, property.title);
   const title = property.title?.trim();
   if (title) {
     return `${title}\n${link}`;
