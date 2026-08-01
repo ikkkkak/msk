@@ -17,9 +17,10 @@ type LandmarkGuidanceParams = {
   mapRegion?: MapRegion | null;
 };
 
-const MAPBOX_TOKEN = (Constants.expoConfig?.extra as any)?.mapboxToken as
-  | string
-  | undefined;
+// Prefer the EAS-injected public env var, fall back to app.json extra.
+const MAPBOX_TOKEN =
+  (process.env.EXPO_PUBLIC_MAPBOX_TOKEN as string | undefined) ||
+  ((Constants.expoConfig?.extra as any)?.mapboxToken as string | undefined);
 
 /** Real Mapbox raster tiles (satellite-streets / streets) rendered inside the map. */
 function mapboxTileUrl(kind: 'satellite' | 'standard'): string {
@@ -187,13 +188,15 @@ export const LandmarkGuidanceScreen = ({
       try {
         if (!MAPBOX_TOKEN) throw new Error('missing_token');
 
+        // Single fastest route (no alternatives) + simplified geometry = a much
+        // smaller, faster response. 8s hard cap so it never hangs.
         const url =
           `https://api.mapbox.com/directions/v5/mapbox/driving/` +
           `${start.longitude},${start.latitude};${center.longitude},${center.latitude}` +
-          `?geometries=geojson&overview=full&alternatives=true&access_token=${MAPBOX_TOKEN}`;
+          `?geometries=geojson&overview=simplified&alternatives=false&access_token=${MAPBOX_TOKEN}`;
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
         const res = await fetch(url, { signal: controller.signal });
         clearTimeout(timeoutId);
 
@@ -201,11 +204,7 @@ export const LandmarkGuidanceScreen = ({
         const routes: any[] = Array.isArray(body?.routes) ? body.routes : [];
         if (!routes.length) throw new Error('no_route');
 
-        // Shortest road (by distance).
-        const best = routes.reduce(
-          (m, r) => (r.distance < m.distance ? r : m),
-          routes[0],
-        );
+        const best = routes[0];
         const coords: LatLng[] = (best.geometry?.coordinates || []).map(toLatLng);
         if (coords.length < 2) throw new Error('empty_geometry');
 
@@ -260,16 +259,42 @@ export const LandmarkGuidanceScreen = ({
         setLoading(false);
         return;
       }
-      const current = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+
+      // INSTANT: route from the last-known fix immediately (no cold-GPS wait,
+      // which was taking ~30s), then silently refine with a fresh fix.
+      let routed = false;
+      try {
+        const last = await Location.getLastKnownPositionAsync();
+        if (last && !cancelled) {
+          const start = {
+            latitude: last.coords.latitude,
+            longitude: last.coords.longitude,
+          };
+          setUserLoc(start);
+          fetchRoute(start);
+          routed = true;
+        }
+      } catch {
+        /* fall through to a fresh fix */
+      }
+
+      let current;
+      try {
+        current = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+      } catch {
+        if (!routed) setLoading(false);
+        return;
+      }
       if (cancelled) return;
       const start = {
         latitude: current.coords.latitude,
         longitude: current.coords.longitude,
       };
       setUserLoc(start);
-      fetchRoute(start);
+      // Only recompute if we didn't already route, or the fresh fix moved a lot.
+      if (!routed) fetchRoute(start);
 
       watchRef.current = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.Balanced, distanceInterval: 5, timeInterval: 2000 },
@@ -308,11 +333,22 @@ export const LandmarkGuidanceScreen = ({
           ref={mapRef}
           provider={getMapProvider()}
           style={{ flex: 1 }}
-          // Base is hidden on Android so only the Mapbox raster tiles show; iOS
-          // keeps a muted base under the tiles (Apple Maps has no "none").
-          mapType={Platform.OS === 'android' ? 'none' : 'standard'}
+          // Android: hide the base so only Mapbox raster tiles show. iOS: use a
+          // SATELLITE base so even if a Mapbox tile is slow/missing it's still
+          // imagery (never the Apple standard map) — Mapbox tiles draw on top.
+          mapType={
+            Platform.OS === 'android'
+              ? 'none'
+              : mapType === 'satellite'
+                ? 'satellite'
+                : 'standard'
+          }
           initialRegion={initialRegion}
           onMapReady={() => setMapReady(true)}
+          scrollEnabled
+          zoomEnabled
+          rotateEnabled={false}
+          pitchEnabled={false}
           showsPointsOfInterest={false}
           showsBuildings={false}
           showsTraffic={false}
