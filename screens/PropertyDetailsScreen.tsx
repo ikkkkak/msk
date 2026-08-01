@@ -762,6 +762,30 @@ export const PropertyDetailsScreen = ({
             </TouchableOpacity>
           </View>
           <View style={styles.headerActions}>
+            {/* Share Button — direct system share (link + photo), no sheet */}
+            <View style={styles.headerButton}>
+              <BlurView
+                intensity={200}
+                tint="light"
+                style={[
+                  StyleSheet.absoluteFill,
+                  { borderRadius: 99, overflow: "hidden" },
+                ]}
+              />
+              <TouchableOpacity
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    justifyContent: "center",
+                    alignItems: "center",
+                    borderRadius: 99,
+                  },
+                ]}
+                onPress={handleShare}
+              >
+                <MaterialIcons name="ios-share" size={20} color="#000000" />
+              </TouchableOpacity>
+            </View>
             {/* Favorite/Heart Button with BlurView background when no scroll */}
             <View style={styles.headerButton}>
               <BlurView

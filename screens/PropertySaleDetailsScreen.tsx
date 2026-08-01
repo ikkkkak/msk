@@ -151,6 +151,7 @@ import {
 import ShareWithAiAdvisorCard from "../components/ShareWithAiAdvisorCard";
 import { PropertySaleWhatsAppShareSheet } from "../components/share/PropertySaleWhatsAppShareSheet";
 import type { PropertySaleSharePayload } from "../utils/propertySaleShare";
+import { shareListing } from "../utils/listingShare";
 import {
   SoldPropertyImageVeil,
   SoldPropertyTractionPoster,
@@ -1104,10 +1105,16 @@ export const PropertySaleDetailsScreen = () => {
     };
   }, [id, data, allGalleryImages, displayImages]);
 
+  // Direct system share (link + photo) — no intermediate modal/sheet.
   const openWhatsAppShareCard = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    setShowWhatsAppShareSheet(true);
-  }, []);
+    void shareListing({
+      kind: "sale",
+      id: Number(id),
+      title: whatsAppShareProperty?.title,
+      imageUrl: whatsAppShareProperty?.images?.[0],
+    });
+  }, [id, whatsAppShareProperty]);
 
   // ============================================================
   // LOADING STATE
@@ -2378,7 +2385,7 @@ export const PropertySaleDetailsScreen = () => {
           />
           <ActionButton
             icon={<WhatsappLogoIcon size={17} color="#FFF" weight="fill" />}
-            label={t("propertySaleDetails.shareCard.shareShort", "Share card")}
+            label={t("common.share", "Share")}
             onPress={openWhatsAppShareCard}
             variant="secondary"
           />
