@@ -102,6 +102,7 @@ import {
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import Toast from "../components/CustomToast";
+import MeskenyGPTHelpBanner from "../components/MeskenyGPTHelpBanner";
 import { ListingPapersCard } from "../components/ListingPapersCard";
 import { buildPaperDisplayItems } from "../utils/paperDisplay";
 import {
@@ -298,7 +299,7 @@ const SectionTitle = ({
 }) => {
   const heading = title ?? children ?? "";
   return (
-    <View style={{ marginBottom: 16, marginTop: 8 }}>
+    <View style={{ marginBottom: 10, marginTop: 4 }}>
       <View
         style={{
           flexDirection: "row",
@@ -308,7 +309,7 @@ const SectionTitle = ({
       >
         <Text
           style={{
-            fontSize: 20,
+            fontSize: 17,
             fontWeight: "700",
             color: BLACK,
             letterSpacing: -0.3,
@@ -645,10 +646,20 @@ export const PropertySaleDetailsScreen = () => {
     outputRange: [0, 0, 1],
     extrapolate: "clamp",
   });
+  // Pull-to-zoom hero, bounded and anchored to the TOP edge so it never
+  // zooms infinitely on a hard pull and never reveals a gap. Both transforms
+  // are native-driver friendly (run on the UI thread → no jank).
   const heroScale = scrollY.interpolate({
     inputRange: [-HERO_H, 0],
-    outputRange: [1.4, 1],
-    extrapolateRight: "clamp",
+    outputRange: [1.35, 1],
+    extrapolate: "clamp", // clamp BOTH ends (was right-only → infinite zoom)
+  });
+  // Counter the center-origin growth so the image's top stays pinned:
+  // shift down by half the height increase ((1.35 − 1) / 2 = 0.175).
+  const heroTranslateY = scrollY.interpolate({
+    inputRange: [-HERO_H, 0],
+    outputRange: [HERO_H * 0.175, 0],
+    extrapolate: "clamp",
   });
 
   // Favorite hook
@@ -1300,7 +1311,14 @@ export const PropertySaleDetailsScreen = () => {
         )}
       >
         {/* Hero Media */}
-        <Animated.View style={{ transform: [{ scale: heroScale }] }}>
+        <Animated.View
+          style={{
+            transform: [
+              { translateY: heroTranslateY },
+              { scale: heroScale }
+            ]
+          }}
+        >
           <View
             style={{
               height: HERO_H,
@@ -1616,6 +1634,13 @@ export const PropertySaleDetailsScreen = () => {
               </View> */}
             </View>
           </View>
+
+          <MeskenyGPTHelpBanner
+            onPress={() =>
+              (navigation as any).navigate("MeskenyGPTLanding")
+            }
+            style={{ marginBottom: 6 }}
+          />
 
           {hostIdentityReady ? (
             <HostIdentityBadge data={data as any} variant="banner" />
@@ -3226,14 +3251,15 @@ const ss = StyleSheet.create({
   dot: { height: 5, borderRadius: 3 },
   dotActive: { width: 16, backgroundColor: "#FFF" },
   dotInactive: { width: 5, backgroundColor: "rgba(255,255,255,0.45)" },
-  contentPad: { paddingHorizontal: 18 },
-  section: { marginVertical: 16 },
-  titleSection: { marginTop: 6, marginBottom: 4 },
+  contentPad: { paddingHorizontal: 16 },
+  section: { marginVertical: 11 },
+  titleSection: { marginTop: 4, marginBottom: 2 },
   title: {
-    fontSize: 22,
-    fontWeight: "600",
+    fontSize: 20,
+    fontWeight: "700",
     color: "#222222",
-    marginBottom: 10,
+    letterSpacing: -0.3,
+    marginBottom: 8,
   },
   locationRow: {
     flexDirection: "row",
@@ -3257,7 +3283,7 @@ const ss = StyleSheet.create({
     top: -20,
   } as any,
   locationText: { fontSize: 14, color: "#484848", flex: 1 },
-  priceBlock: { paddingVertical: 20 },
+  priceBlock: { paddingVertical: 14 },
   priceTopRow: {
     flexDirection: "row",
     alignItems: "flex-start",

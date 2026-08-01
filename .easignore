@@ -1,3 +1,21 @@
+# ── Not needed by the build; excluded to keep the upload small ──
+# EAS copies everything NOT listed here, so .git (tens of MB) must be excluded.
+.git/
+.github/
+.vscode/
+.idea/
+*.log
+coverage/
+.easignore.bak
+
+# Unreferenced assets (no require() / import anywhere) — ~4 MB of dead weight.
+# Files remain on disk; only excluded from the build upload & bundle.
+assets/Badge-Silver.png
+assets/bad1.jpg
+assets/Group.jpg
+assets/map/Mauritania.jpg
+assets/map/unnamed-1.jpg
+
 node_modules/
 .expo/
 dist/

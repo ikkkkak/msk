@@ -122,6 +122,8 @@ interface PropertySaleListProps {
   onDiscoverLandPress?: (landmark: any) => void;
   onDiscoverLandsViewAll?: () => void;
   onBecomeHostPress?: () => void;
+  /** Rendered as the first scrolling item at the top of the list. */
+  listHeader?: React.ReactNode;
 }
 
 type BannerListItem = { id: string; __type: "banner"; banner: Banner };
@@ -431,6 +433,7 @@ function PropertySaleList({
   onDiscoverLandPress,
   onDiscoverLandsViewAll,
   onBecomeHostPress,
+  listHeader,
 }: PropertySaleListProps) {
   const discoverLandsActive = !!(onDiscoverLandPress && onDiscoverLandsViewAll);
   const [discoverShuffleTick, setDiscoverShuffleTick] = useState(0);
@@ -1034,6 +1037,7 @@ function PropertySaleList({
           drawDistance={SCREEN_W * 2}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.35}
+          ListHeaderComponent={listHeader ? <>{listHeader}</> : undefined}
           ListFooterComponent={listFooter}
           refreshControl={refreshControl}
           showsVerticalScrollIndicator={false}

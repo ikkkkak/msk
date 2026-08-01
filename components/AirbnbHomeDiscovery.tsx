@@ -1300,7 +1300,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({
   }, [hostPhone]);
   const renderCarouselImage = useCallback(
     ({ item: uri }: { item: string }) => (
-      <View style={{ width: heroMediaWidth, height: 200, overflow: "hidden" }}>
+      <View style={{ width: heroMediaWidth, height: 224, overflow: "hidden" }}>
         <Image
           source={{ uri }}
           style={styles.carouselImageFill}
@@ -1781,7 +1781,7 @@ const styles = StyleSheet.create({
   lastCard: { marginBottom: 0 },
   propertyImageContainer: {
     position: "relative",
-    height: 200,
+    height: 224, // match ZillowStyleCard media height
     borderRadius: 10,
     width: "100%",
     backgroundColor: "#EEF0F3",
@@ -1797,7 +1797,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  imageCarousel: { width: "100%", height: 250 },
+  imageCarousel: { width: "100%", height: 224 },
   carouselImageFill: { width: "100%", height: "100%" },
   imageIndicators: {
     position: "absolute",
@@ -1887,7 +1887,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "800",
     color: CHINESE_RED,
-    letterSpacing: -0.2,
+    letterSpacing: -0.5, // match ZillowStyleCard price tracking
   },
   priceUnit: { fontSize: 11, fontWeight: "500", color: "#888" },
   unitPrice: {

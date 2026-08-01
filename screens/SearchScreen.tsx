@@ -73,6 +73,7 @@ import { useUser } from "../hooks/useUser";
 import { useUnreadMessageCount } from "../hooks/useUnreadMessageCount";
 import { useHostShareConsent } from "../hooks/useHostShareConsent";
 import { MessagesTabUnreadIndicator } from "../components/MessagesTabUnreadIndicator";
+import MeskenyGPTHelpBanner from "../components/MeskenyGPTHelpBanner";
 import { HostShareConsentSheet } from "../components/HostShareConsentSheet";
 import { HostShareConsentToast } from "../components/HostShareConsentToast";
 import { hostShareConsentStorage } from "../constants/hostShareConsentStorage";
@@ -3335,6 +3336,13 @@ const SearchScreenInternal = ({
                           paddingTop: 8,
                           gap: 16,
                         }}
+                        ListHeaderComponent={
+                          <MeskenyGPTHelpBanner
+                            onPress={() =>
+                              (navigation as any).navigate("MeskenyGPTLanding")
+                            }
+                          />
+                        }
                         ListEmptyComponent={
                           searchProperties.isLoading ||
                           searchProperties.isFetching ? (
@@ -3568,6 +3576,23 @@ const SearchScreenInternal = ({
                           windowSize={6}
                           removeClippedSubviews={Platform.OS === "android"}
                           showsVerticalScrollIndicator={false}
+                          ListHeaderComponent={
+                            <View
+                              style={{
+                                paddingHorizontal: 16,
+                                paddingTop: 8,
+                                marginBottom: 12,
+                              }}
+                            >
+                              <MeskenyGPTHelpBanner
+                                onPress={() =>
+                                  (navigation as any).navigate(
+                                    "MeskenyGPTLanding",
+                                  )
+                                }
+                              />
+                            </View>
+                          }
                           contentContainerStyle={{
                             paddingBottom: 24,
                           }}
@@ -3800,6 +3825,21 @@ const SearchScreenInternal = ({
                       onCall={handleSaleListCall}
                       onEmail={handleSaleListEmail}
                       favorites={EMPTY_SALE_FAVORITES}
+                      listHeader={
+                        <View
+                          style={{
+                            paddingHorizontal: 16,
+                            paddingTop: 8,
+                            paddingBottom: 12,
+                          }}
+                        >
+                          <MeskenyGPTHelpBanner
+                            onPress={() =>
+                              (navigation as any).navigate("MeskenyGPTLanding")
+                            }
+                          />
+                        </View>
+                      }
                     />
                   </View>
                 ) : activeTab === "sell" ? (

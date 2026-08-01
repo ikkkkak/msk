@@ -20,7 +20,9 @@
           "backgroundColor": "#FAEFE9",
           "image": "./assets/Splash.png",
           "resizeMode": "cover",
-          "dark": { "backgroundColor": "#FAEFE9" }
+          "dark": {
+            "backgroundColor": "#FAEFE9"
+          }
         }
       ],
       "./plugins/withRemoveStoragePermissions.js",
@@ -39,7 +41,9 @@
       "_comment": "0 = never wait for an OTA update on launch. App opens instantly from cache.",
       "fallbackToCacheTimeout": 0
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.jeremypersing.apartmentsclone",
@@ -67,7 +71,10 @@
         },
         "UILaunchStoryboardName": "SplashScreen",
         "_comment_backgroundModes": "Required for socket keepalive and background uploads.",
-        "UIBackgroundModes": ["fetch", "remote-notification"],
+        "UIBackgroundModes": [
+          "fetch",
+          "remote-notification"
+        ],
         "CADisableMinimumFrameDurationOnPhone": true
       }
     },
@@ -89,10 +96,19 @@
           "action": "VIEW",
           "autoVerify": true,
           "data": [
-            { "scheme": "https", "host": "meskeny.com" },
-            { "scheme": "https", "host": "www.meskeny.com" }
+            {
+              "scheme": "https",
+              "host": "meskeny.com"
+            },
+            {
+              "scheme": "https",
+              "host": "www.meskeny.com"
+            }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ],
       "permissions": [],
@@ -111,11 +127,21 @@
     },
     "extra": {
       "eas": {
-        "projectId": "82af1c44-83c2-4fd0-8ea9-6f192a0f752e",
+        "projectId": "f4c87e88-2cae-4d1a-b819-87ce52338f19",
         "build": {
           "experimental": {
             "ios": {
               "appExtensions": [
+                {
+                  "bundleIdentifier": "com.jeremypersing.apartmentsclone.account-auth",
+                  "targetName": "accountauth",
+                  "entitlements": {}
+                },
+                {
+                  "bundleIdentifier": "com.jeremypersing.apartmentsclone.account-auth",
+                  "targetName": "accountauth",
+                  "entitlements": {}
+                },
                 {
                   "bundleIdentifier": "com.jeremypersing.apartmentsclone.account-auth",
                   "targetName": "accountauth",
@@ -133,7 +159,7 @@
       },
       "mapboxToken": ""
     },
-    "owner": "isakay-kalo1",
+    "owner": "fmbq",
     "newArchEnabled": true
   }
 }

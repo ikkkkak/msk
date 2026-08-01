@@ -59,6 +59,9 @@ interface GlowyInputProps {
   onToggleDeepThink?: () => void;
   deepThinkLabel?: string;
   autoLabel?: string;
+  /** True while the AI is generating — the send button becomes a Stop button. */
+  generating?: boolean;
+  onStop?: () => void;
 }
 
 function GlowyInput({
@@ -71,6 +74,8 @@ function GlowyInput({
   onToggleDeepThink,
   deepThinkLabel = "Deep think",
   autoLabel = "Auto",
+  generating = false,
+  onStop,
 }: GlowyInputProps) {
   const hasText = message.trim().length > 0;
   const [dimensions, setDimensions] = useState<{
@@ -124,6 +129,10 @@ function GlowyInput({
   }));
 
   const onSend = () => {
+    if (generating) {
+      onStop?.();
+      return;
+    }
     const text = message.trim();
     if (!text) return;
     handleSendMessage(text);
@@ -227,6 +236,14 @@ function GlowyInput({
             onSubmitEditing={handleSubmitEditing}
             returnKeyType="send"
             multiline
+            // Professional text handling: highlight-to-select with a branded
+            // selection color, native copy/paste menu, and smooth multiline.
+            selectionColor="#10A37F"
+            selectTextOnFocus={false}
+            contextMenuHidden={false}
+            scrollEnabled
+            keyboardAppearance="light"
+            textAlignVertical="top"
           />
 
           <View style={styles.footer}>
@@ -258,21 +275,27 @@ function GlowyInput({
             </Animated.View>
 
             <Pressable
-              disabled={!hasText}
+              disabled={!generating && !hasText}
               onPress={onSend}
               style={({ pressed }) => [
                 styles.sendButton,
-                hasText ? styles.sendButtonEnabled : styles.sendButtonDisabled,
-                pressed && hasText && styles.sendButtonPressed,
+                generating || hasText
+                  ? styles.sendButtonEnabled
+                  : styles.sendButtonDisabled,
+                pressed && (generating || hasText) && styles.sendButtonPressed,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Send"
+              accessibilityLabel={generating ? "Stop generating" : "Send"}
             >
-              <Check
-                size={18}
-                color={hasText ? "#FFF" : "#9CA3AF"}
-                strokeWidth={3}
-              />
+              {generating ? (
+                <View style={styles.stopSquare} />
+              ) : (
+                <Check
+                  size={18}
+                  color={hasText ? "#FFF" : "#9CA3AF"}
+                  strokeWidth={3}
+                />
+              )}
             </Pressable>
           </View>
         </View>
@@ -357,6 +380,12 @@ const styles = StyleSheet.create({
   sendButtonEnabled: {
     backgroundColor: "#0D0D0D",
     borderColor: "#0D0D0D",
+  },
+  stopSquare: {
+    width: 13,
+    height: 13,
+    borderRadius: 3,
+    backgroundColor: "#FFFFFF",
   },
   sendButtonPressed: {
     transform: [{ scale: 0.96 }],

@@ -51,7 +51,15 @@ export type AgentRunCallbacks = {
     verification?: AgentVerification;
     totalMs?: number;
   }) => void;
+  onSources?: (sources: AgentSource[]) => void;
   onError?: (message: string) => void;
+};
+
+export type AgentSource = {
+  title?: string;
+  price_text?: string;
+  location?: string;
+  url?: string;
 };
 
 export type AgentRunOptions = {
@@ -266,6 +274,14 @@ export async function streamAgentRun(
       );
       if (lastFollowUps.length > 0) {
         callbacks.onFollowUps?.(lastFollowUps);
+      }
+    }
+    if (type === "sources" && Array.isArray(ev.sources)) {
+      const srcs = (ev.sources as AgentSource[]).filter(
+        (s) => s && (s.title || s.url),
+      );
+      if (srcs.length > 0) {
+        callbacks.onSources?.(srcs);
       }
     }
     if (type === "run_complete" && typeof ev.total_ms === "number") {

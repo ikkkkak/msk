@@ -28,7 +28,14 @@ const applyAdaptiveTimeout = (config: { timeout?: number; url?: string }) => {
     config.url?.includes('/bootstrap') ||
     config.url?.includes('/feed') ||
     config.url?.includes('/property-sales/public');
-  config.timeout = isFeed ? Math.max(t, 25_000) : t;
+  const adaptiveBase = isFeed ? Math.max(t, 25_000) : t;
+  // Only RAISE the timeout on slow links — NEVER shrink an explicitly larger
+  // one. Heavy cadastre calls set 60s/180s deliberately; overwriting them with
+  // the small adaptive value aborted big plot downloads mid-flight on poor
+  // connectivity, triggering the retry interceptor (retry storm) — which is
+  // exactly why the map loaded on Starlink but dragged/failed on slow 4G.
+  const explicit = typeof config.timeout === 'number' ? config.timeout : 0;
+  config.timeout = Math.max(adaptiveBase, explicit);
 };
 
 publicApi.interceptors.request.use(async (config) => {
