@@ -362,6 +362,8 @@ export function useHabitatCadastre() {
   const applyGen = useRef(0);
   const plotViewportGen = useRef(0);
   const sectorViewportGen = useRef(0);
+  /** Guards against a stale plot search resolving after a newer one. */
+  const searchGen = useRef(0);
   const plotBboxAbort = useRef<AbortController | null>(null);
   const lastPlotFetchRegion = useRef<Region | null>(null);
   /** Sector id whose progressive reveal already ran once (legacy fallback only). */
@@ -1381,26 +1383,87 @@ export function useHabitatCadastre() {
       query: string,
       mapRef: MapRef,
       districtFallback: DistrictFallback[] = []
-    ) => {
-      const q = query.trim();
+    ): Promise<HabitatPlot | null> => {
+      // Sanitize: trim + hard length cap so unbounded input never reaches the API.
+      const q = query.trim().slice(0, 40);
       if (q.length < 2) return null;
-      const { plots: results } = await habitatApi.searchCadastre(q);
-      const normQ = q.toLowerCase();
-      const plot =
-        results.find((p) => p.plot_number.toLowerCase() === normQ) ??
-        results.find((p) => p.plot_number.toLowerCase().includes(normQ)) ??
-        results[0];
-      if (!plot?.plan_id || !plot.sector_id) return null;
-      await applyCadastreFilter(
-        plot.plan_id,
-        plot.sector_id,
-        mapRef,
-        districtFallback,
-      );
-      selectPlot(plot, mapRef);
-      return plot;
+
+      const gen = ++searchGen.current;
+      const perf = new CadastrePerfTrace("plot_search");
+      const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "");
+      const nq = norm(q);
+
+      try {
+        // Scope to the area the user is already browsing so a plot number
+        // resolves within the pinned quartier, not a same-numbered plot
+        // somewhere else in the city.
+        const scope =
+          selectedSectorId != null
+            ? { sectorId: selectedSectorId, subSectorId: selectedSubSectorId }
+            : undefined;
+        const { plots: results } = await habitatApi.searchCadastre(q, scope);
+        perf.mark("lookup");
+
+        // A newer search superseded this one — drop the stale result so it
+        // can't hijack the map/selection.
+        if (gen !== searchGen.current) return null;
+
+        // Deterministic choice. Critically, NEVER fall back to an arbitrary
+        // results[0]: selecting a plot that doesn't match the query would send
+        // the user to the wrong parcel. Only a real match is honoured.
+        const exact = results.find((p) => norm(p.plot_number) === nq);
+        const partial =
+          exact ?? results.find((p) => norm(p.plot_number).includes(nq));
+        const plot = exact ?? partial ?? null;
+        const matchKind = exact ? "exact" : plot ? "partial" : "none";
+
+        devLog(CADASTRE_LOG, "[Search] plot search", {
+          query: q,
+          scoped: scope != null,
+          results: results.length,
+          matchKind,
+          chosen: plot?.plot_number ?? null,
+        });
+
+        if (!plot?.plan_id || !plot.sector_id) {
+          perf.finish({
+            query: q,
+            match_kind: matchKind,
+            results: results.length,
+            selected: false,
+          });
+          return null;
+        }
+
+        await applyCadastreFilter(
+          plot.plan_id,
+          plot.sector_id,
+          mapRef,
+          districtFallback,
+        );
+        if (gen !== searchGen.current) return null;
+        selectPlot(plot, mapRef);
+
+        perf.finish({
+          query: q,
+          match_kind: matchKind,
+          results: results.length,
+          selected: true,
+          plot_id: plot.id,
+          sector_id: plot.sector_id,
+        });
+        return plot;
+      } catch (err) {
+        if (gen === searchGen.current) {
+          console.warn(CADASTRE_LOG, "[Search] plot search failed", {
+            query: q,
+            error: err,
+          });
+        }
+        return null;
+      }
     },
-    [applyCadastreFilter, selectPlot]
+    [applyCadastreFilter, selectPlot, selectedSectorId, selectedSubSectorId]
   );
 
   const plotsSource = useMemo(() => {
