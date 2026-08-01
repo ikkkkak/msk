@@ -193,7 +193,7 @@ const PlotLabel = memo(function PlotLabel({
                   : null,
             ]}
           >
-            {area}
+            {`${area} m²`}
           </Text>
         ) : null}
       </View>
