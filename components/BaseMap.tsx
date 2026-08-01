@@ -283,40 +283,45 @@ const LAND_POLYGON_MAX_DELTA = 0.011;
 
 const LandmarkPin = memo<{ isSelected: boolean }>(({ isSelected }) => (
   <View style={pinStyles.wrap} pointerEvents="none">
-    <View style={[pinStyles.halo, isSelected && pinStyles.haloSelected]} />
-    <View style={[pinStyles.dot, isSelected && pinStyles.dotSelected]} />
+    <View style={[pinStyles.teardrop, isSelected && pinStyles.teardropSelected]}>
+      <View style={pinStyles.inner} />
+    </View>
   </View>
 ));
 LandmarkPin.displayName = "LandmarkPin";
 
 const pinStyles = StyleSheet.create({
-  wrap: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
-  halo: {
-    position: "absolute",
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "rgba(0,166,153,0.16)",
-  },
-  haloSelected: { backgroundColor: "rgba(0,166,153,0.30)" },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: "#00A699",
+  // Small classic map pin (teardrop) — the tip sits on the plot centroid.
+  wrap: { width: 24, height: 30, alignItems: "center", justifyContent: "flex-start" },
+  teardrop: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderBottomLeftRadius: 2, // sharp corner -> the point after rotation
+    backgroundColor: "#D16024",
     borderWidth: 2,
     borderColor: "#FFFFFF",
+    transform: [{ rotate: "45deg" }],
+    alignItems: "center",
+    justifyContent: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.25,
     shadowRadius: 2,
     elevation: 3,
   },
-  dotSelected: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: "#00C4B4",
+  teardropSelected: {
+    backgroundColor: "#8A3D14",
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderBottomLeftRadius: 2,
+  },
+  inner: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#FFFFFF",
   },
 });
 
@@ -946,7 +951,7 @@ export const BaseMap = memo<BaseMapProps>(
                     latitude: marker.latitude,
                     longitude: marker.longitude,
                   }}
-                  anchor={{ x: 0.5, y: 0.5 }}
+                  anchor={{ x: 0.5, y: 1 }}
                   tracksViewChanges={selected}
                   zIndex={selected ? 1000 : 90}
                   onPress={() => handleMarkerPress(idx)}
