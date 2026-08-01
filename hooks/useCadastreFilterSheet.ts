@@ -119,9 +119,29 @@ export function useCadastreFilterSheet({
       draftPlanId === cadastre.selectedPlanId &&
       cadastre.sectorsLoading);
 
+  // Scope plot results to the sector/sub-sector the user is currently viewing,
+  // so searching "56" returns plot 56 in THIS sector, not a same-numbered plot
+  // elsewhere in the city. (Plans/sectors stay searchable for navigation — the
+  // backend scope narrows only the plot half of the results.)
+  const searchScope = useMemo(
+    () =>
+      cadastre.selectedSectorId != null
+        ? {
+            sectorId: cadastre.selectedSectorId,
+            subSectorId: cadastre.selectedSubSectorId ?? null,
+          }
+        : undefined,
+    [cadastre.selectedSectorId, cadastre.selectedSubSectorId],
+  );
+
   const searchQuery = useQuery({
-    queryKey: ["habitatCadastreSearch", debouncedQuery],
-    queryFn: () => habitatApi.searchCadastre(debouncedQuery.trim()),
+    queryKey: [
+      "habitatCadastreSearch",
+      debouncedQuery,
+      searchScope?.sectorId ?? 0,
+      searchScope?.subSectorId ?? 0,
+    ],
+    queryFn: () => habitatApi.searchCadastre(debouncedQuery.trim(), searchScope),
     enabled: debouncedQuery.trim().length >= SEARCH_MIN_LEN,
     staleTime: 30_000,
     gcTime: 5 * 60 * 1000,
