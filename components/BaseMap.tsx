@@ -38,10 +38,14 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
+  withSpring,
   interpolate,
+  Extrapolation,
   cancelAnimation,
+  runOnJS,
   Easing,
 } from "react-native-reanimated";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { theme } from "../theme";
 import { useTranslation } from "react-i18next";
 import { recordMarkerTap } from "../utils/debugMarkerTap";
@@ -270,6 +274,53 @@ const StaticCardMarker = memo<{ marker: BaseMapMarker; isSelected: boolean }>(
 StaticCardMarker.displayName = "StaticCardMarker";
 
 // ============================================================================
+// LANDMARK PIN — small, centered dot for lands-for-sale. Gives a clean idea of
+// location when zoomed out; the plot polygon takes over when zoomed in.
+// ============================================================================
+
+/** Below this latitudeDelta the plot polygon is drawn; above it, just the pin. */
+const LAND_POLYGON_MAX_DELTA = 0.011;
+
+const LandmarkPin = memo<{ isSelected: boolean }>(({ isSelected }) => (
+  <View style={pinStyles.wrap} pointerEvents="none">
+    <View style={[pinStyles.halo, isSelected && pinStyles.haloSelected]} />
+    <View style={[pinStyles.dot, isSelected && pinStyles.dotSelected]} />
+  </View>
+));
+LandmarkPin.displayName = "LandmarkPin";
+
+const pinStyles = StyleSheet.create({
+  wrap: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
+  halo: {
+    position: "absolute",
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "rgba(0,166,153,0.16)",
+  },
+  haloSelected: { backgroundColor: "rgba(0,166,153,0.30)" },
+  dot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: "#00A699",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.25,
+    shadowRadius: 2,
+    elevation: 3,
+  },
+  dotSelected: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#00C4B4",
+  },
+});
+
+// ============================================================================
 // ZOOM NOTICE - as original
 // ============================================================================
 
@@ -465,6 +516,7 @@ export const BaseMap = memo<BaseMapProps>(
 
     // Card show animation for cardComponent (skip when useExternalCard)
     const cardProgress = useSharedValue(0);
+    const cardDragY = useSharedValue(0); // live swipe-to-dismiss offset
     const prevShowRef = useRef<boolean>(false);
 
     useEffect(() => {
@@ -474,9 +526,12 @@ export const BaseMap = memo<BaseMapProps>(
       prevShowRef.current = show;
       cancelAnimation(cardProgress);
       if (show) {
-        cardProgress.value = withTiming(1, {
-          duration: CARD_ANIM.ENTER_MS,
-          easing: Easing.out(Easing.cubic),
+        cardDragY.value = 0;
+        // Spring settle — the card glides up and eases in, never a hard pop.
+        cardProgress.value = withSpring(1, {
+          damping: 22,
+          stiffness: 190,
+          mass: 0.7,
         });
       } else {
         cardProgress.value = withTiming(0, {
@@ -489,11 +544,16 @@ export const BaseMap = memo<BaseMapProps>(
     const cardAnimStyle = useAnimatedStyle(() => {
       "worklet";
       const p = cardProgress.value;
+      const drag = cardDragY.value;
+      // Fade the card out as it's dragged down (0→160px → 1→0.4).
+      const dragFade = interpolate(drag, [0, 160], [1, 0.4], Extrapolation.CLAMP);
       return {
-        opacity: p,
+        // Opacity clamped so a slight spring overshoot never flickers >1.
+        opacity:
+          interpolate(p, [0, 1], [0, 1], Extrapolation.CLAMP) * dragFade,
         transform: [
-          { translateY: interpolate(p, [0, 1], [20, 0]) },
-          { scale: interpolate(p, [0, 1], [0.97, 1]) },
+          { translateY: interpolate(p, [0, 1], [26, 0]) + drag },
+          { scale: interpolate(p, [0, 1], [0.96, 1]) },
         ],
       };
     });
@@ -520,6 +580,27 @@ export const BaseMap = memo<BaseMapProps>(
       }, CARD_ANIM.EXIT_DELAY_MS);
     }, [onMapPress, navigation, cardProgress]);
 
+    // Swipe the card DOWN to dismiss; small taps / horizontal moves pass
+    // through to the card's own buttons (activeOffsetY only fires on a real
+    // downward drag, so onPress still works).
+    const cardSwipe = useMemo(
+      () =>
+        Gesture.Pan()
+          .activeOffsetY(12)
+          .failOffsetX([-16, 16])
+          .onUpdate((e) => {
+            cardDragY.value = Math.max(0, e.translationY);
+          })
+          .onEnd((e) => {
+            if (e.translationY > 120 || e.velocityY > 900) {
+              runOnJS(dismissCard)();
+            } else {
+              cardDragY.value = withSpring(0, { damping: 24, stiffness: 220 });
+            }
+          }),
+      [dismissCard],
+    );
+
     const handleMarkerPress = useCallback(
       (idx: number) => {
         recordMarkerTap();
@@ -541,19 +622,42 @@ export const BaseMap = memo<BaseMapProps>(
         navigation?.setOptions({ tabBarStyle: { display: "none" } });
 
         requestAnimationFrame(() => {
-          const offset = currentRegion.latitudeDelta * 0.12;
-          mapRef.current?.animateToRegion(
-            {
+          let target: Region;
+          const poly = marker.polygonCoordinates;
+          if (dataType === "landmarks" && poly && poly.length >= 3) {
+            // Zoom IN to frame the plot, lifted up so the card doesn't cover it.
+            let minLat = poly[0].latitude;
+            let maxLat = poly[0].latitude;
+            let minLng = poly[0].longitude;
+            let maxLng = poly[0].longitude;
+            for (const p of poly) {
+              minLat = Math.min(minLat, p.latitude);
+              maxLat = Math.max(maxLat, p.latitude);
+              minLng = Math.min(minLng, p.longitude);
+              maxLng = Math.max(maxLng, p.longitude);
+            }
+            const latDelta = Math.max((maxLat - minLat) * 3.2, 0.0018);
+            const lngDelta = Math.max((maxLng - minLng) * 3.2, 0.0018);
+            target = {
+              latitude: (minLat + maxLat) / 2 - latDelta * 0.2,
+              longitude: (minLng + maxLng) / 2,
+              latitudeDelta: latDelta,
+              longitudeDelta: lngDelta,
+            };
+          } else {
+            const offset = currentRegion.latitudeDelta * 0.12;
+            target = {
               latitude: marker.latitude - offset,
               longitude: marker.longitude,
               latitudeDelta: currentRegion.latitudeDelta,
               longitudeDelta: currentRegion.longitudeDelta,
-            },
-            180,
-          );
+            };
+          }
+          // Smooth glide (not an instant jump) so the zoom-in feels premium.
+          mapRef.current?.animateToRegion(target, 420);
           setTimeout(() => {
             isAnimatingRef.current = false;
-          }, 220);
+          }, 460);
         });
       },
       [markers, onMarkerSelect, navigation, mapRef, currentRegion],
@@ -788,7 +892,7 @@ export const BaseMap = memo<BaseMapProps>(
             </>
           )}
 
-          {/* Landmark Polygons */}
+          {/* Landmark plots — the land polygon shows when zoomed in (or selected) */}
           {dataType === "landmarks" &&
             !isDrawing &&
             visibleMarkers.map((marker) => {
@@ -799,6 +903,10 @@ export const BaseMap = memo<BaseMapProps>(
                 return null;
               const idx = markers.findIndex((m) => m.id === marker.id);
               const selected = selectedIndex === idx;
+              const showPolygon =
+                currentRegion.latitudeDelta <= LAND_POLYGON_MAX_DELTA ||
+                selected;
+              if (!showPolygon) return null;
               return (
                 <Polygon
                   key={`landmark-${marker.id}`}
@@ -817,6 +925,35 @@ export const BaseMap = memo<BaseMapProps>(
                   tappable
                   onPress={() => handleMarkerPress(idx)}
                 />
+              );
+            })}
+
+          {/* Landmark pins — small dot centered in the plot; the clean overview
+              when zoomed out. Hidden once the polygon draws to avoid clutter. */}
+          {dataType === "landmarks" &&
+            !isDrawing &&
+            visibleMarkers.map((marker) => {
+              if (!marker.latitude || !marker.longitude) return null;
+              const idx = markers.findIndex((m) => m.id === marker.id);
+              const selected = selectedIndex === idx;
+              const zoomedIn =
+                currentRegion.latitudeDelta <= LAND_POLYGON_MAX_DELTA;
+              if (zoomedIn && !selected) return null;
+              return (
+                <Marker
+                  key={`landmark-pin-${marker.id}`}
+                  coordinate={{
+                    latitude: marker.latitude,
+                    longitude: marker.longitude,
+                  }}
+                  anchor={{ x: 0.5, y: 0.5 }}
+                  tracksViewChanges={selected}
+                  zIndex={selected ? 1000 : 90}
+                  onPress={() => handleMarkerPress(idx)}
+                  stopPropagation
+                >
+                  <LandmarkPin isSelected={selected} />
+                </Marker>
               );
             })}
 
@@ -897,13 +1034,15 @@ export const BaseMap = memo<BaseMapProps>(
           selectedIndex >= 0 &&
           selectedIndex < markers.length &&
           cardComponent && (
-            <Animated.View
-              key={`card-${markers[selectedIndex].id}`}
-              style={[styles.cardContainer, cardAnimStyle]}
-              pointerEvents={isExiting ? "none" : "box-none"}
-            >
-              {cardComponent(markers[selectedIndex], dismissCard)}
-            </Animated.View>
+            <GestureDetector gesture={cardSwipe}>
+              <Animated.View
+                key={`card-${markers[selectedIndex].id}`}
+                style={[styles.cardContainer, cardAnimStyle]}
+                pointerEvents={isExiting ? "none" : "box-none"}
+              >
+                {cardComponent(markers[selectedIndex], dismissCard)}
+              </Animated.View>
+            </GestureDetector>
           )}
 
         {/* Loading overlay – optimized UX when markers are being fetched */}
