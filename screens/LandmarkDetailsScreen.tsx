@@ -109,6 +109,22 @@ function localizeLandType(
 
 const defined = (v: unknown) => v != null && v !== "" && v !== false;
 
+/** Render **bold** markdown spans inside a description. Even splits = normal,
+ *  odd splits = bold (works for balanced ** pairs). */
+function renderBoldMarkdown(text: string): React.ReactNode {
+  const parts = String(text).split("**");
+  if (parts.length < 3) return text; // no bold markers
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <Text key={i} style={{ fontWeight: "700" }}>
+        {part}
+      </Text>
+    ) : (
+      <Text key={i}>{part}</Text>
+    ),
+  );
+}
+
 const Divider = ({ margin = 0 }: { margin?: number }) => (
   <View
     style={{ height: 1, backgroundColor: BORDER, marginVertical: margin }}
@@ -1074,7 +1090,7 @@ const LandmarkDetailsContent = ({
                 style={ss.bodyText}
                 numberOfLines={showFullDescription ? undefined : 4}
               >
-                {landmark.description}
+                {renderBoldMarkdown(landmark.description)}
               </Text>
               {String(landmark.description).length > 150 && (
                 <Pressable
