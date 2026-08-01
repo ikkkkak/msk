@@ -10,11 +10,11 @@ import React from "react";
 import MapView, { Region } from "react-native-maps";
 import { LandmarkMap } from "./MapAdapter";
 
-// Nouakchott, Mauritania - Default region
+// Nouakchott, Mauritania — canonical default region (matches BaseMap/cadastre)
 const NOUAKCHOTT_REGION: Region = {
-  latitude: 18.0735,
-  longitude: -15.9582,
-  latitudeDelta: 0.1, // Zoomed in for better detail
+  latitude: 18.0858,
+  longitude: -15.9785,
+  latitudeDelta: 0.1,
   longitudeDelta: 0.1
 };
 

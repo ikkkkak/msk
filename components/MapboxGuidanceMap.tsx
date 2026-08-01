@@ -185,7 +185,10 @@ export const MapboxGuidanceMap = forwardRef<
         <Mapbox.Camera
           ref={cameraRef}
           defaultSettings={{
-            centerCoordinate: [center.longitude || -15.9582, center.latitude || 18.0735],
+            centerCoordinate: [
+              center.longitude || -15.9785,
+              center.latitude || 18.0858,
+            ],
             zoomLevel: 14,
           }}
           maxZoomLevel={20}

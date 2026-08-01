@@ -206,8 +206,8 @@ export const LandmarkGuidanceScreen = ({
       };
     }
     return {
-      latitude: center.latitude || 18.0735,
-      longitude: center.longitude || -15.9582,
+      latitude: center.latitude || 18.0858,
+      longitude: center.longitude || -15.9785,
       latitudeDelta: 0.02,
       longitudeDelta: 0.02,
     };

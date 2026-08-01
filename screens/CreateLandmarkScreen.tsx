@@ -290,8 +290,8 @@ export const CreateLandmarkScreen: React.FC = () => {
 
   const initialRegion = (route.params as { initialRegion?: any })
     ?.initialRegion || {
-    latitude: 18.0731,
-    longitude: -15.9582,
+    latitude: 18.0858,
+    longitude: -15.9785,
     latitudeDelta: 0.01,
     longitudeDelta: 0.01,
   };

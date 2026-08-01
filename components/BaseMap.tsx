@@ -133,9 +133,10 @@ export interface BaseMapProps {
 // CONSTANTS
 // ============================================================================
 
+// Canonical Nouakchott view — the default initial region for every map.
 const INITIAL_REGION: Region = {
-  latitude: 18.0735,
-  longitude: -15.9582,
+  latitude: 18.0858,
+  longitude: -15.9785,
   latitudeDelta: 0.1,
   longitudeDelta: 0.1,
 };

@@ -117,8 +117,8 @@ export const CreatePropertySaleScreen = () => {
   const [submitting, setSubmitting] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<any>(null);
   const [mapRegion, setMapRegion] = useState({
-    latitude: 18.0731,
-    longitude: -15.9582,
+    latitude: 18.0858,
+    longitude: -15.9785,
     latitudeDelta: 0.01,
     longitudeDelta: 0.01,
   });

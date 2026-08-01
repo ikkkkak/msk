@@ -160,11 +160,12 @@ const EMPTY_PLANS: HabitatPlan[] = [];
 const EMPTY_SECTORS: HabitatSector[] = [];
 const EMPTY_SUB_SECTORS: HabitatSubSector[] = [];
 
+// Canonical Nouakchott view — the map ALWAYS opens here by default.
 const NOUAKCHOTT_REGION: Region = {
-  latitude: 18.098,
-  longitude: -15.978,
-  latitudeDelta: 0.065,
-  longitudeDelta: 0.065,
+  latitude: 18.0858,
+  longitude: -15.9785,
+  latitudeDelta: 0.08,
+  longitudeDelta: 0.08,
 };
 
 export function planColor(plan: HabitatPlan): string {
