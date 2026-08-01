@@ -561,15 +561,17 @@ function MapboxCadastreMapInner({
             sourceLayerID="plots"
             filter={["==", ["get", "id"], selectedPlotId ?? -1]}
             style={{
-              fillColor: "rgba(255, 45, 139, 0.38)",
-              fillOpacity: 0.5,
+              // Consistent deep terracotta (same family as neutral/for-sale),
+              // never pink.
+              fillColor: "#8A3D14",
+              fillOpacity: 0.45,
             }}
           />
           <Mapbox.LineLayer
             id="habitat-plots-selected-line"
             sourceLayerID="plots"
             filter={["==", ["get", "id"], selectedPlotId ?? -1]}
-            style={{ lineColor: "#FF2D8B", lineWidth: 2 }}
+            style={{ lineColor: "#8A3D14", lineWidth: 2.5 }}
           />
           <Mapbox.SymbolLayer
             id="habitat-plots-label"
@@ -579,7 +581,13 @@ function MapboxCadastreMapInner({
               textField: [
                 "case",
                 [">", ["to-number", ["get", "area_rounded"]], 0],
-                ["concat", ["get", "plot_number"], "\n", ["get", "area_rounded"]],
+                [
+                  "concat",
+                  ["get", "plot_number"],
+                  "\n",
+                  ["get", "area_rounded"],
+                  " m²",
+                ],
                 ["get", "plot_number"],
               ],
               textSize: [
@@ -607,7 +615,7 @@ function MapboxCadastreMapInner({
               textHaloColor: [
                 "case",
                 ["==", ["get", "id"], selectedPlotId ?? -1],
-                "#FF2D8B",
+                "#8A3D14",
                 ["boolean", ["get", "is_for_sale"], false],
                 HABITAT_FOR_SALE.plotStroke,
                 "rgba(255,255,255,0.92)",
