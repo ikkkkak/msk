@@ -4570,7 +4570,8 @@
           "hint": "Enter the exact plot number from your title deed. We match it precisely in the cadastre for your sector.",
           "placeholder": "e.g. 502",
           "title": "Enter your plot number",
-          "subtitle": "Use the exact number written on your documents"
+          "subtitle": "Use the exact number written on your documents",
+          "subSectorRequired": "Select the sub-sector (Ilot)"
         },
         "papers": {
           "otherPlaceholder": "Add another paper title (optional)",

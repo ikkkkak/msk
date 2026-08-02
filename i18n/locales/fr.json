@@ -4833,7 +4833,8 @@
           "hint": "Saisissez le numéro exact de parcelle figurant sur votre titre foncier. Nous le recouperons précisément au cadastre de votre secteur.",
           "placeholder": "ex. 502",
           "title": "Saisissez votre numéro de parcelle",
-          "subtitle": "Utilisez le numéro exact indiqué sur vos documents"
+          "subtitle": "Utilisez le numéro exact indiqué sur vos documents",
+          "subSectorRequired": "Sélectionnez le sous-secteur (Ilot)"
         },
         "papers": {
           "otherPlaceholder": "Ajouter un autre titre de document (facultatif)",

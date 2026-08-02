@@ -30,7 +30,7 @@ import { applyLandListingDraft } from "../utils/listingAiApply";
 import { orderRingByAngle, validatePolygon } from "../utils/geoPolygon";
 import type { ListingAiDraft } from "../types/listingAi";
 import { habitatApi } from "../services/habitatApi";
-import type { HabitatPlot } from "../types/habitat";
+import type { HabitatPlot, HabitatSubSector } from "../types/habitat";
 import { useLocationPicker } from "../hooks/useLocationPicker";
 import { LocationPickerList } from "../components/location/LocationPickerList";
 
@@ -178,6 +178,18 @@ export const CreateLandmarkScreen: React.FC = () => {
   >(undefined);
   const [subQuartierSearch, setSubQuartierSearch] = useState("");
 
+  // Cadastre sub-sector (Ilot) — required to disambiguate a plot number, since
+  // the same number repeats across the sub-sectors of one sector. The chosen
+  // sub-sector scopes the plot lookup so we resolve the correct plot id.
+  const [habitatSubSectors, setHabitatSubSectors] = useState<HabitatSubSector[]>(
+    [],
+  );
+  const [selectedSubSectorId, setSelectedSubSectorId] = useState<
+    number | undefined
+  >(undefined);
+  const [subSectorSearch, setSubSectorSearch] = useState("");
+  const [subSectorsLoading, setSubSectorsLoading] = useState(false);
+
   const [areaUnit, setAreaUnit] = useState("m²");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -226,6 +238,8 @@ export const CreateLandmarkScreen: React.FC = () => {
     setSelectedZoneId(item.id);
     setSelectedQuartierId(undefined);
     setSelectedSubQuartierId(undefined);
+    setSelectedSubSectorId(undefined);
+    setSubSectorSearch("");
     setZoning(label);
     setDistrict("");
     setQuartierSearch("");
@@ -239,7 +253,55 @@ export const CreateLandmarkScreen: React.FC = () => {
     setSelectedQuartierId(item.id);
     setSelectedSubQuartierId(undefined);
     setSubQuartierSearch("");
+    setSelectedSubSectorId(undefined);
+    setSubSectorSearch("");
     setDistrict(label);
+  };
+
+  // Cadastre sector id for the selected quartier (habitat cities only).
+  const habitatSectorId = React.useMemo(() => {
+    const q = quartiers.find((x: any) => x.id === selectedQuartierId) as any;
+    const sid = q?.habitat_sector_id;
+    return typeof sid === "number" && sid > 0 ? sid : null;
+  }, [quartiers, selectedQuartierId]);
+
+  // Load the sector's sub-sectors (Ilots). When it has them, one must be picked
+  // before searching a plot number so we resolve the correct plot.
+  React.useEffect(() => {
+    if (habitatSectorId == null) {
+      setHabitatSubSectors([]);
+      setSelectedSubSectorId(undefined);
+      return;
+    }
+    let cancelled = false;
+    setSubSectorsLoading(true);
+    habitatApi
+      .getSubSectors(habitatSectorId)
+      .then((list) => {
+        if (!cancelled) setHabitatSubSectors(list || []);
+      })
+      .catch(() => {
+        if (!cancelled) setHabitatSubSectors([]);
+      })
+      .finally(() => {
+        if (!cancelled) setSubSectorsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [habitatSectorId]);
+
+  const onSelectSubSector = (item: {
+    id: number;
+    name?: string;
+    name_ar?: string;
+  }) => {
+    setSelectedSubSectorId(item.id);
+    // Show "Quartier › Sub-sector" as the human-readable location.
+    const parent = quartiers.find((q: any) => q.id === selectedQuartierId);
+    const parentLabel = parent ? locationLabel(parent) : "";
+    const subLabel = locationLabel(item as any);
+    setDistrict(parentLabel ? `${parentLabel} › ${subLabel}` : subLabel);
   };
 
   // Selected parent quartier's children (sub-quartiers / sub-sectors), if any.
@@ -1294,29 +1356,61 @@ export const CreateLandmarkScreen: React.FC = () => {
         "Use the exact number written on your documents",
         {},
       ),
-      validation: () => plotNumber.trim().length > 0,
+      validation: () =>
+        plotNumber.trim().length > 0 &&
+        (habitatSubSectors.length === 0 || selectedSubSectorId !== undefined),
       render: () => (
         <View style={styles.focusedInputContainer}>
-          <TextInput
-            style={styles.focusedInput}
-            value={plotNumber}
-            onChangeText={setPlotNumber}
-            placeholder={tr(
-              "listing.landmark.steps.plotNumber.placeholder",
-              "e.g., 15",
-              {},
-            )}
-            placeholderTextColor="#B0B0B0"
-            keyboardType="numeric"
-            autoFocus
-          />
-          <Text style={styles.inputHint}>
-            {tr(
-              "listing.landmark.steps.plotNumber.hint",
-              "Enter the exact plot number from your title deed. We match it precisely in the cadastre for your sector.",
-              {},
-            )}
-          </Text>
+          {/* Sub-sector (Ilot) — required when the sector has them, so the
+              plot number resolves to the right plot. */}
+          {habitatSubSectors.length > 0 ? (
+            <View style={{ marginBottom: 16 }}>
+              <Text style={styles.subQuartierLabel}>
+                {tr(
+                  "listing.landmark.steps.plotNumber.subSectorRequired",
+                  "Select the sub-sector (Ilot)",
+                  {},
+                )}
+              </Text>
+              <LocationPickerList
+                items={habitatSubSectors as any}
+                selectedId={selectedSubSectorId}
+                search={subSectorSearch}
+                onSearchChange={setSubSectorSearch}
+                onSelect={(item) => onSelectSubSector(item)}
+                label={locationLabel}
+                loading={subSectorsLoading}
+                nested
+                listMaxHeight={quartierListMaxHeight}
+                showHabitatBadge
+              />
+            </View>
+          ) : null}
+
+          {habitatSubSectors.length === 0 || selectedSubSectorId ? (
+            <>
+              <TextInput
+                style={styles.focusedInput}
+                value={plotNumber}
+                onChangeText={setPlotNumber}
+                placeholder={tr(
+                  "listing.landmark.steps.plotNumber.placeholder",
+                  "e.g., 15",
+                  {},
+                )}
+                placeholderTextColor="#B0B0B0"
+                keyboardType="numeric"
+                autoFocus={habitatSubSectors.length === 0}
+              />
+              <Text style={styles.inputHint}>
+                {tr(
+                  "listing.landmark.steps.plotNumber.hint",
+                  "Enter the exact plot number from your title deed. We match it precisely in the cadastre for your sector.",
+                  {},
+                )}
+              </Text>
+            </>
+          ) : null}
         </View>
       ),
     },
@@ -2435,8 +2529,14 @@ export const CreateLandmarkScreen: React.FC = () => {
       setPlotVerifyStatus("idle");
       return;
     }
+    // When the sector has sub-sectors, one must be chosen (the plot number
+    // repeats across them) — the picker on the previous step enforces this.
+    if (habitatSubSectors.length > 0 && selectedSubSectorId == null) {
+      setPlotVerifyStatus("idle");
+      return;
+    }
 
-    const signature = `${sectorId}|${pn.toLowerCase()}`;
+    const signature = `${sectorId}|${selectedSubSectorId ?? 0}|${pn.toLowerCase()}`;
     if (signature === plotVerifyLastQueryRef.current && plotVerifyStatus !== "idle") {
       return;
     }
@@ -2449,10 +2549,17 @@ export const CreateLandmarkScreen: React.FC = () => {
 
     (async () => {
       try {
-        const { plot, meta } = await habitatApi.lookupPlotForLandListing(
-          sectorId,
-          pn,
-        );
+        // Scope by the habitat sector + chosen sub-sector so the plot number
+        // resolves to the correct plot; fall back to the quartier resolver
+        // when the sector has no sub-sectors (or none is applicable).
+        const { plot, meta } =
+          habitatSectorId != null && selectedSubSectorId != null
+            ? await habitatApi.lookupPlotInSector(
+                habitatSectorId,
+                pn,
+                selectedSubSectorId,
+              )
+            : await habitatApi.lookupPlotForLandListing(sectorId, pn);
 
         if (cancelled) return;
 
@@ -2501,7 +2608,15 @@ export const CreateLandmarkScreen: React.FC = () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStep, plotConfirmed, selectedQuartierId, plotNumber]);
+  }, [
+    currentStep,
+    plotConfirmed,
+    selectedQuartierId,
+    plotNumber,
+    habitatSectorId,
+    selectedSubSectorId,
+    habitatSubSectors.length,
+  ]);
 
   const currentStepData = STEPS[currentStep];
   const progress = ((currentStep + 1) / STEPS.length) * 100;
