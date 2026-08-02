@@ -305,6 +305,8 @@ type Props = {
   compact?: boolean;
   /** Render inside SearchCadastreMapView top stack (no absolute positioning). */
   embedded?: boolean;
+  /** Hide the card's own clear (X) — used when it's shown on the Back-to-list row. */
+  hideClear?: boolean;
 };
 
 /* ─── Zone / Sector row ───────────────────────────────────────────────── */
@@ -326,6 +328,7 @@ export const CadastreMapFilterBar = memo(function CadastreMapFilterBar({
   onOpenSubSector,
   compact = false,
   embedded = false,
+  hideClear = false,
 }: Props) {
   const { t } = useTranslation();
   const inputRef = useRef<TextInput>(null);
@@ -534,7 +537,7 @@ export const CadastreMapFilterBar = memo(function CadastreMapFilterBar({
         ) : null}
       </View>
 
-      {anyActive ? (
+      {anyActive && !hideClear ? (
         <Pressable
           onPress={() => {
             setSearchOpen(false);

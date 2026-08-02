@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import type { RefObject } from "react";
 import type { Region } from "react-native-maps";
-import { CaretLeft } from "phosphor-react-native";
+import { CaretLeft, X } from "phosphor-react-native";
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 import { HabitatCadastreMap } from "./HabitatCadastreMap";
@@ -194,34 +194,62 @@ export function SearchCadastreMapView({
 
       <View style={styles.topChrome} pointerEvents="box-none">
         {onBackToList && !showPlotPanel && !showLandPanel ? (
-          <Pressable
-            style={({ pressed }) => [
-              styles.backBtn,
-              isRtl && styles.backBtnRtl,
-              pressed && styles.backBtnPressed,
-            ]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
-                () => {},
-              );
-              onBackToList();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t("search.backToList", "Back to list")}
-          >
-            <CaretLeft
-              size={16}
-              color="#111827"
-              weight="bold"
-              style={isRtl ? styles.backIconRtl : undefined}
-            />
-            <Text style={[styles.backLabel, isRtl && styles.backLabelRtl]}>
-              {t("search.backToList", "Back to list")}
-            </Text>
-          </Pressable>
+          <View style={styles.topRow}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.backBtn,
+                isRtl && styles.backBtnRtl,
+                pressed && styles.backBtnPressed,
+              ]}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+                  () => {},
+                );
+                onBackToList();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t("search.backToList", "Back to list")}
+            >
+              <CaretLeft
+                size={16}
+                color="#111827"
+                weight="bold"
+                style={isRtl ? styles.backIconRtl : undefined}
+              />
+              <Text style={[styles.backLabel, isRtl && styles.backLabelRtl]}>
+                {t("search.backToList", "Back to list")}
+              </Text>
+            </Pressable>
+
+            {/* Clear (X) now lives on the same line as Back to list, right side */}
+            {(zoneSelected ||
+              sectorSelected ||
+              plotNumberValue.trim().length > 0) ? (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.topClearBtn,
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+                    () => {},
+                  );
+                  onClearFilter();
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t("habitatCadastre.clearAll", "Clear")}
+              >
+                <X size={16} color="#111827" weight="bold" />
+              </Pressable>
+            ) : null}
+          </View>
         ) : null}
 
         <CadastreMapFilterBar
+          hideClear={
+            !!onBackToList && !showPlotPanel && !showLandPanel
+          }
           selectedZoneLabel={zoneLabel}
           selectedSectorLabel={sectorLabel}
           zoneSelected={zoneSelected}
@@ -256,6 +284,31 @@ const styles = StyleSheet.create({
     zIndex: 10210,
     elevation: 10210,
     gap: 8,
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  topClearBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(0,0,0,0.1)",
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.12,
+        shadowRadius: 3,
+      },
+      android: { elevation: 2 },
+    }),
   },
   backBtn: {
     alignSelf: "flex-start",
