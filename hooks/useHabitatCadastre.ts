@@ -1442,6 +1442,19 @@ export function useHabitatCadastre() {
           districtFallback,
         );
         if (gen !== searchGen.current) return null;
+
+        // Let the sector's cadastre (vector tiles + the fly-to-sector camera)
+        // settle BEFORE zooming to the individual plot. Large sectors (e.g.
+        // Ancient Airport, ~8K plots) stream their tiles in; selecting
+        // immediately fired a second camera move before the cadastre had
+        // rendered, leaving the map blank behind the plot card. One interaction
+        // frame + a short beat guarantees the cadastre is on screen first.
+        await new Promise<void>((resolve) => {
+          InteractionManager.runAfterInteractions(() =>
+            setTimeout(resolve, 400),
+          );
+        });
+        if (gen !== searchGen.current) return null;
         selectPlot(plot, mapRef);
 
         perf.finish({
