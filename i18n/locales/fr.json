@@ -4836,6 +4836,11 @@
           "subtitle": "Utilisez le numéro exact indiqué sur vos documents",
           "subSectorRequired": "Sélectionnez le sous-secteur (Ilot)"
         },
+        "subSector": {
+          "title": "Quel sous-secteur (Ilot) ?",
+          "subtitle": "Facultatif — choisissez l'Ilot pour localiser votre parcelle. Vous pouvez passer et continuer.",
+          "none": "Ce secteur n'a pas de sous-secteurs — continuez vers le numéro de parcelle."
+        },
         "papers": {
           "otherPlaceholder": "Ajouter un autre titre de document (facultatif)",
           "subtitle": "Sélectionnez les documents juridiques disponibles pour renforcer la confiance et limiter la fraude",

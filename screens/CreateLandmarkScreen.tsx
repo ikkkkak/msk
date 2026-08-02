@@ -1345,6 +1345,66 @@ export const CreateLandmarkScreen: React.FC = () => {
       ),
     },
     {
+      id: "subSector",
+      title: tr(
+        "listing.landmark.steps.subSector.title",
+        "Which sub-sector (Ilot)?",
+        {},
+      ),
+      subtitle: tr(
+        "listing.landmark.steps.subSector.subtitle",
+        "Optional — pick the Ilot to pinpoint your plot. You can skip this and continue.",
+        {},
+      ),
+      validation: () => true, // optional / skippable
+      render: () => (
+        <View style={styles.optionsContainer}>
+          {subSectorsLoading ? (
+            <ActivityIndicator color={theme["color-temporary-primary"]} />
+          ) : habitatSubSectors.length > 0 ? (
+            <>
+              {selectedSubSectorId ? (
+                <View style={styles.quartierSelectedBanner}>
+                  <MaterialIcons
+                    name="check-circle"
+                    size={18}
+                    color={theme["color-temporary-primary"]}
+                  />
+                  <Text
+                    style={styles.quartierSelectedBannerText}
+                    numberOfLines={2}
+                  >
+                    {habitatSubSectors.find((s) => s.id === selectedSubSectorId)
+                      ?.name ?? ""}
+                  </Text>
+                </View>
+              ) : null}
+              <LocationPickerList
+                items={habitatSubSectors as any}
+                selectedId={selectedSubSectorId}
+                search={subSectorSearch}
+                onSearchChange={setSubSectorSearch}
+                onSelect={(item) => onSelectSubSector(item)}
+                label={locationLabel}
+                loading={false}
+                nested
+                listMaxHeight={quartierListMaxHeight}
+                showHabitatBadge
+              />
+            </>
+          ) : (
+            <Text style={styles.errorText}>
+              {tr(
+                "listing.landmark.steps.subSector.none",
+                "This sector has no sub-sectors — continue to the plot number.",
+                {},
+              )}
+            </Text>
+          )}
+        </View>
+      ),
+    },
+    {
       id: "plotNumber",
       title: tr(
         "listing.landmark.steps.plotNumber.title",
@@ -1356,61 +1416,29 @@ export const CreateLandmarkScreen: React.FC = () => {
         "Use the exact number written on your documents",
         {},
       ),
-      validation: () =>
-        plotNumber.trim().length > 0 &&
-        (habitatSubSectors.length === 0 || selectedSubSectorId !== undefined),
+      validation: () => plotNumber.trim().length > 0,
       render: () => (
         <View style={styles.focusedInputContainer}>
-          {/* Sub-sector (Ilot) — required when the sector has them, so the
-              plot number resolves to the right plot. */}
-          {habitatSubSectors.length > 0 ? (
-            <View style={{ marginBottom: 16 }}>
-              <Text style={styles.subQuartierLabel}>
-                {tr(
-                  "listing.landmark.steps.plotNumber.subSectorRequired",
-                  "Select the sub-sector (Ilot)",
-                  {},
-                )}
-              </Text>
-              <LocationPickerList
-                items={habitatSubSectors as any}
-                selectedId={selectedSubSectorId}
-                search={subSectorSearch}
-                onSearchChange={setSubSectorSearch}
-                onSelect={(item) => onSelectSubSector(item)}
-                label={locationLabel}
-                loading={subSectorsLoading}
-                nested
-                listMaxHeight={quartierListMaxHeight}
-                showHabitatBadge
-              />
-            </View>
-          ) : null}
-
-          {habitatSubSectors.length === 0 || selectedSubSectorId ? (
-            <>
-              <TextInput
-                style={styles.focusedInput}
-                value={plotNumber}
-                onChangeText={setPlotNumber}
-                placeholder={tr(
-                  "listing.landmark.steps.plotNumber.placeholder",
-                  "e.g., 15",
-                  {},
-                )}
-                placeholderTextColor="#B0B0B0"
-                keyboardType="numeric"
-                autoFocus={habitatSubSectors.length === 0}
-              />
-              <Text style={styles.inputHint}>
-                {tr(
-                  "listing.landmark.steps.plotNumber.hint",
-                  "Enter the exact plot number from your title deed. We match it precisely in the cadastre for your sector.",
-                  {},
-                )}
-              </Text>
-            </>
-          ) : null}
+          <TextInput
+            style={styles.focusedInput}
+            value={plotNumber}
+            onChangeText={setPlotNumber}
+            placeholder={tr(
+              "listing.landmark.steps.plotNumber.placeholder",
+              "e.g., 15",
+              {},
+            )}
+            placeholderTextColor="#B0B0B0"
+            keyboardType="numeric"
+            autoFocus
+          />
+          <Text style={styles.inputHint}>
+            {tr(
+              "listing.landmark.steps.plotNumber.hint",
+              "Enter the exact plot number from your title deed. We match it precisely in the cadastre for your sector.",
+              {},
+            )}
+          </Text>
         </View>
       ),
     },
@@ -2529,13 +2557,6 @@ export const CreateLandmarkScreen: React.FC = () => {
       setPlotVerifyStatus("idle");
       return;
     }
-    // When the sector has sub-sectors, one must be chosen (the plot number
-    // repeats across them) — the picker on the previous step enforces this.
-    if (habitatSubSectors.length > 0 && selectedSubSectorId == null) {
-      setPlotVerifyStatus("idle");
-      return;
-    }
-
     const signature = `${sectorId}|${selectedSubSectorId ?? 0}|${pn.toLowerCase()}`;
     if (signature === plotVerifyLastQueryRef.current && plotVerifyStatus !== "idle") {
       return;

@@ -4573,6 +4573,11 @@
           "subtitle": "Use the exact number written on your documents",
           "subSectorRequired": "Select the sub-sector (Ilot)"
         },
+        "subSector": {
+          "title": "Which sub-sector (Ilot)?",
+          "subtitle": "Optional — pick the Ilot to pinpoint your plot. You can skip this and continue.",
+          "none": "This sector has no sub-sectors — continue to the plot number."
+        },
         "papers": {
           "otherPlaceholder": "Add another paper title (optional)",
           "subtitle": "Select available legal papers to improve trust and reduce fraud",
