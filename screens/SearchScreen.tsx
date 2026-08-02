@@ -5773,7 +5773,7 @@ const pillStyles = StyleSheet.create({
   showMapButtonCenterContainer: {
     position: "absolute",
     left: 0,
-    backgroundColor: "#FF00FF",
+    backgroundColor: "transparent",
     right: 0,
     top: "50%",
     marginTop: -28,
