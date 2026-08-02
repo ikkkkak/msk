@@ -230,14 +230,18 @@ function MapboxCadastreMapInner({
   /* ---------------- lands for sale (clustered pins) ---------------- */
 
   const landDisplayItems = useMemo<LandDisplayItem[]>(() => {
-    if (!mapRegion || landsForSale.length === 0) return [];
+    // Fall back to initialRegion so the for-sale pins render on the FIRST map
+    // show — mapRegion is null until the first camera settle, which was why the
+    // pins only appeared after toggling back to list and re-opening the map.
+    const region = mapRegion ?? initialRegion;
+    if (!region || landsForSale.length === 0) return [];
     return clusterLandmarksForMap(
       landsForSale,
-      mapRegion,
+      region,
       mapZoom,
       selectedLandId,
     ) as LandDisplayItem[];
-  }, [landsForSale, mapRegion, mapZoom, selectedLandId]);
+  }, [landsForSale, mapRegion, initialRegion, mapZoom, selectedLandId]);
 
   const selectedLand = useMemo(
     () =>
