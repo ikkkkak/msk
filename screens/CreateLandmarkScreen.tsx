@@ -189,6 +189,9 @@ export const CreateLandmarkScreen: React.FC = () => {
   >(undefined);
   const [subSectorSearch, setSubSectorSearch] = useState("");
   const [subSectorsLoading, setSubSectorsLoading] = useState(false);
+  // Habitat sector the quartier resolves to (plan+name) — the same one the plot
+  // lookup uses; may differ from the quartier's stored habitat_sector_id.
+  const [resolvedSectorId, setResolvedSectorId] = useState<number | null>(null);
 
   const [areaUnit, setAreaUnit] = useState("m²");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -258,30 +261,31 @@ export const CreateLandmarkScreen: React.FC = () => {
     setDistrict(label);
   };
 
-  // Cadastre sector id for the selected quartier (habitat cities only).
-  const habitatSectorId = React.useMemo(() => {
-    const q = quartiers.find((x: any) => x.id === selectedQuartierId) as any;
-    const sid = q?.habitat_sector_id;
-    return typeof sid === "number" && sid > 0 ? sid : null;
-  }, [quartiers, selectedQuartierId]);
-
-  // Load the sector's sub-sectors (Ilots). When it has them, one must be picked
-  // before searching a plot number so we resolve the correct plot.
+  // Load the RESOLVED sector's sub-sectors (Ilots) for the selected quartier.
+  // Resolving by quartier (not the quartier's stored habitat_sector_id) matches
+  // the sector the plot lookup uses, so sub-sectors show even when the stored
+  // id points at a duplicate sector without them.
   React.useEffect(() => {
-    if (habitatSectorId == null) {
+    if (selectedQuartierId == null) {
       setHabitatSubSectors([]);
       setSelectedSubSectorId(undefined);
+      setResolvedSectorId(null);
       return;
     }
     let cancelled = false;
     setSubSectorsLoading(true);
     habitatApi
-      .getSubSectors(habitatSectorId)
-      .then((list) => {
-        if (!cancelled) setHabitatSubSectors(list || []);
+      .getSubSectorsForQuartier(selectedQuartierId)
+      .then(({ sectorId, subSectors }) => {
+        if (cancelled) return;
+        setResolvedSectorId(sectorId > 0 ? sectorId : null);
+        setHabitatSubSectors(subSectors || []);
       })
       .catch(() => {
-        if (!cancelled) setHabitatSubSectors([]);
+        if (!cancelled) {
+          setHabitatSubSectors([]);
+          setResolvedSectorId(null);
+        }
       })
       .finally(() => {
         if (!cancelled) setSubSectorsLoading(false);
@@ -289,7 +293,7 @@ export const CreateLandmarkScreen: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [habitatSectorId]);
+  }, [selectedQuartierId]);
 
   const onSelectSubSector = (item: {
     id: number;
@@ -2574,9 +2578,9 @@ export const CreateLandmarkScreen: React.FC = () => {
         // resolves to the correct plot; fall back to the quartier resolver
         // when the sector has no sub-sectors (or none is applicable).
         const { plot, meta } =
-          habitatSectorId != null && selectedSubSectorId != null
+          resolvedSectorId != null && selectedSubSectorId != null
             ? await habitatApi.lookupPlotInSector(
-                habitatSectorId,
+                resolvedSectorId,
                 pn,
                 selectedSubSectorId,
               )
@@ -2634,7 +2638,7 @@ export const CreateLandmarkScreen: React.FC = () => {
     plotConfirmed,
     selectedQuartierId,
     plotNumber,
-    habitatSectorId,
+    resolvedSectorId,
     selectedSubSectorId,
     habitatSubSectors.length,
   ]);

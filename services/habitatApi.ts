@@ -74,6 +74,23 @@ export const habitatApi = {
     return sectors;
   },
 
+  /**
+   * Sub-sectors for a listing QUARTIER — the backend resolves the quartier to
+   * the same habitat sector the plot lookup uses (plan+name), so the sub-sectors
+   * match what a plot search will scope to. Returns the resolved sector id too.
+   */
+  async getSubSectorsForQuartier(
+    quartierId: number,
+  ): Promise<{ sectorId: number; subSectors: HabitatSubSector[] }> {
+    const res = await publicApi.get<
+      ApiList<HabitatSubSector> & { sector_id?: number }
+    >(`/habitat/quartiers/${quartierId}/sub-sectors`, { timeout: 15000 });
+    return {
+      sectorId: res.data?.sector_id ?? 0,
+      subSectors: res.data?.data ?? [],
+    };
+  },
+
   async getSubSectors(sectorId: number): Promise<HabitatSubSector[]> {
     const path = `/habitat/sectors/${sectorId}/sub-sectors`;
     logCadastreApiRequest("GET", path, { sector_id: sectorId });
