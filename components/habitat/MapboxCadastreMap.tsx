@@ -18,6 +18,7 @@ import React, {
   useImperativeHandle,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import { StyleSheet } from "react-native";
 import type { Region } from "react-native-maps";
@@ -140,6 +141,15 @@ function MapboxCadastreMapInner({
   onTilesLoadingChange,
 }: MapboxCadastreMapProps) {
   const mbMapRef = useRef<Mapbox.MapView>(null);
+  // Cadastre render self-check: after a sector is pinned we verify plots
+  // actually drew; if the source came up empty we force it to reload once or
+  // twice (transient tile load), then log if it's still empty (server tiles).
+  const [plotSourceKey, setPlotSourceKey] = useState(0);
+  const cadastreCheckRef = useRef<{
+    sectorId: number | null;
+    retries: number;
+    ok: boolean;
+  }>({ sectorId: null, retries: 0, ok: false });
   const cameraRef = useRef<Mapbox.Camera>(null);
   const lastRegionKey = useRef("");
   const lastSectorFitId = useRef<number | null>(null);
@@ -359,6 +369,55 @@ function MapboxCadastreMapInner({
     onRegionChange?.();
   }, [onRegionChange]);
 
+  // After a sector is pinned, confirm plots actually rendered. If the plot
+  // source came up empty at a plot-visible zoom, reload the tile source (twice)
+  // — this recovers the "selected quartier but no plots drawn" case.
+  const checkCadastreRendered = useCallback(
+    async (zoom: number) => {
+      const sid = selectedSectorId;
+      if (sid == null || !mbMapRef.current) return;
+      if (zoom < QUARTIER_MIN_ZOOM) return; // plots not expected below tile minzoom
+      const chk = cadastreCheckRef.current;
+      if (chk.sectorId !== sid) {
+        chk.sectorId = sid;
+        chk.retries = 0;
+        chk.ok = false;
+      }
+      if (chk.ok) return;
+      try {
+        // Query what's actually rendered in the plot fill layer across the
+        // whole viewport (empty rect = full screen).
+        const fc: any = await (mbMapRef.current as any).queryRenderedFeaturesInRect(
+          [],
+          [],
+          ["habitat-plots-fill"],
+        );
+        const count = fc?.features?.length ?? 0;
+        if (count > 0) {
+          chk.ok = true;
+          if (__DEV__)
+            console.log("🗺️ [Cadastre check] plots drawn", { sectorId: sid, plotsInView: count });
+        } else if (chk.retries < 2) {
+          chk.retries += 1;
+          console.warn("🗺️ [Cadastre check] NO plots drawn — reloading tiles", {
+            sectorId: sid,
+            attempt: chk.retries,
+            tileUrl: plotTileUrl,
+          });
+          setPlotSourceKey((k) => k + 1);
+        } else {
+          console.warn("🗺️ [Cadastre check] still empty after reloads (check server tiles)", {
+            sectorId: sid,
+            tileUrl: plotTileUrl,
+          });
+        }
+      } catch {
+        /* source not ready yet — a later idle will re-check */
+      }
+    },
+    [selectedSectorId, plotTileUrl],
+  );
+
   const handleMapIdle = useCallback(
     (state: { properties?: { center?: number[]; zoom?: number } }) => {
       // Idle = camera settled AND rendering caught up: the reliable "tiles
@@ -370,6 +429,7 @@ function MapboxCadastreMapInner({
 
       const center = state?.properties?.center;
       const zoom = state?.properties?.zoom;
+      if (zoom != null) void checkCadastreRendered(zoom);
       if (!center || center.length < 2 || zoom == null) return;
       const region = cameraStateToRegion([center[0]!, center[1]!], zoom);
       // Self-reported region — mark BEFORE it round-trips as mapRegion prop,
@@ -377,7 +437,12 @@ function MapboxCadastreMapInner({
       lastRegionKey.current = `${region.latitude.toFixed(5)}:${region.longitude.toFixed(5)}:${region.latitudeDelta.toFixed(5)}`;
       onRegionChangeComplete(region);
     },
-    [onRegionChangeComplete, handleMapReady, handleMapFullyRendered],
+    [
+      onRegionChangeComplete,
+      handleMapReady,
+      handleMapFullyRendered,
+      checkCadastreRendered,
+    ],
   );
 
   const handlePlotPress = useCallback(
@@ -497,6 +562,7 @@ function MapboxCadastreMapInner({
 
       {plotTileUrl && !loadingPlots ? (
         <Mapbox.VectorSource
+          key={`${PLOT_SOURCE_ID}-${plotSourceKey}`}
           id={PLOT_SOURCE_ID}
           tileUrlTemplates={[plotTileUrl]}
           minZoomLevel={12}
