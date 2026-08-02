@@ -20,9 +20,10 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { Region } from "react-native-maps";
 import Mapbox from "@rnmapbox/maps";
+import { MapPin } from "phosphor-react-native";
 import type {
   HabitatPlan,
   HabitatPlot,
@@ -735,50 +736,49 @@ function MapboxCadastreMapInner({
         </Mapbox.ShapeSource>
       ) : null}
 
+      {/* Phosphor MapPin registered as map images so for-sale lands look like
+          real location pins (teardrop) instead of dots. */}
+      {onLandPress ? (
+        <Mapbox.Images>
+          <Mapbox.Image name="land-pin">
+            <View
+              style={{ alignItems: "center", justifyContent: "flex-end" }}
+              collapsable={false}
+            >
+              <MapPin size={30} color={LAND_THEME.pin} weight="fill" />
+            </View>
+          </Mapbox.Image>
+          <Mapbox.Image name="land-pin-selected">
+            <View
+              style={{ alignItems: "center", justifyContent: "flex-end" }}
+              collapsable={false}
+            >
+              <MapPin size={36} color={LAND_THEME.pinSelected} weight="fill" />
+            </View>
+          </Mapbox.Image>
+        </Mapbox.Images>
+      ) : null}
+
       {onLandPress ? (
         <Mapbox.ShapeSource
           id="habitat-lands-pins"
           shape={landsPinsGeo}
           onPress={handleLandLayerPress}
         >
-          <Mapbox.CircleLayer
-            id="habitat-lands-pin-stem"
+          <Mapbox.SymbolLayer
+            id="habitat-lands-pin-icon"
             filter={["==", ["get", "pin_visible"], 1]}
             style={{
-              circleRadius: [
+              iconImage: [
                 "case",
                 ["==", ["get", "id"], selectedLandId ?? -1],
-                3,
-                2.5,
+                "land-pin-selected",
+                "land-pin",
               ],
-              circleColor: [
-                "case",
-                ["==", ["get", "id"], selectedLandId ?? -1],
-                LAND_THEME.pinSelected,
-                LAND_THEME.pinStem,
-              ],
-              circleTranslate: [0, 6],
-              circleOpacity: 0.95,
-            }}
-          />
-          <Mapbox.CircleLayer
-            id="habitat-lands-pin-dot"
-            filter={["==", ["get", "pin_visible"], 1]}
-            style={{
-              circleRadius: [
-                "case",
-                ["==", ["get", "id"], selectedLandId ?? -1],
-                8,
-                7,
-              ],
-              circleColor: [
-                "case",
-                ["==", ["get", "id"], selectedLandId ?? -1],
-                LAND_THEME.pinSelected,
-                LAND_THEME.pin,
-              ],
-              circleStrokeWidth: 2,
-              circleStrokeColor: LAND_THEME.pinBorder,
+              iconAnchor: "bottom",
+              iconAllowOverlap: true,
+              iconIgnorePlacement: true,
+              iconSize: 1,
             }}
           />
         </Mapbox.ShapeSource>
